@@ -1,8 +1,8 @@
 from uuid import uuid4
 from datetime import datetime
-from sqlalchemy import Boolean, String,DateTime,Text
+from sqlalchemy import Boolean, String, DateTime, Text
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column,relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ai_chatbot.db.base import Base
 
@@ -40,12 +40,12 @@ class User(Base):
         nullable=True,
     )
     conversations = relationship(
-    "Conversation",
-    back_populates="user",
-    cascade="all, delete-orphan",
+        "Conversation",
+        back_populates="user",
+        cascade="all, delete-orphan",
     )
-   
+
     feedback = relationship(
-    "Feedback",
-    back_populates="user",
+        "Feedback",
+        back_populates="user",
     )

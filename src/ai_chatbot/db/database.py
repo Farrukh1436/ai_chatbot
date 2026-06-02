@@ -5,7 +5,6 @@ from sqlalchemy.orm import sessionmaker
 from ai_chatbot.core.config import settings
 
 
-
 engine = create_engine(settings.database_url)
 
 SessionLocal = sessionmaker(

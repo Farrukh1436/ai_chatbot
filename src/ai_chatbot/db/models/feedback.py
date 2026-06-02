@@ -1,7 +1,7 @@
 from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, String,SmallInteger,Text
+from sqlalchemy import DateTime, ForeignKey, SmallInteger, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -36,8 +36,6 @@ class Feedback(Base):
         nullable=True,
     )
 
-    
-
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.utcnow,
@@ -45,8 +43,8 @@ class Feedback(Base):
     )
 
     user = relationship(
-    "User",
-    back_populates="feedback",
+        "User",
+        back_populates="feedback",
     )
 
     message = relationship(

@@ -44,7 +44,7 @@ class Conversation(Base):
         back_populates="conversations",
     )
     messages = relationship(
-    "Message",
-    back_populates="conversation",
-    cascade="all, delete-orphan",
+        "Message",
+        back_populates="conversation",
+        cascade="all, delete-orphan",
     )
