@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Minimal NiceGUI chat UI for the AI chatbot.
+
+The AI is static for now: it simply copies the user's message and sends it back.
+"""
+
+from datetime import datetime
+
+from nicegui import ui
+
+# In-memory chat history for this session: (sender, avatar, text, stamp).
+# `sender` is either 'user' or 'ai'.
+messages: list[tuple[str, str, str, str]] = []
+
+USER_AVATAR = "https://robohash.org/user?bgset=bg2"
+AI_AVATAR = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/ChatGPT-Logo.png/1920px-ChatGPT-Logo.png?_=20230814075517"
+
+
+def ai_reply(message: str) -> str:
+    """Static AI for now — just echo the same message back."""
+    return message
+
+
+@ui.refreshable
+def chat_messages() -> None:
+    if not messages:
+        ui.label("No messages yet").classes("mx-auto my-36")
+    else:
+        for sender, avatar, text, stamp in messages:
+            sent = sender == "user"
+            row = ui.row().classes("w-full items-start no-wrap")
+            if sent:
+                row.classes("flex-row-reverse")
+            with row:
+                with ui.column().classes("items-center gap-1"):
+                    ui.image(avatar).classes("w-12 h-12 rounded-full")
+                    ui.label(stamp).classes("text-xs text-grey-6")
+                ui.chat_message(text=text, sent=sent)
+    ui.run_javascript("window.scrollTo(0, document.body.scrollHeight)")
+
+
+@ui.page("/")
+async def main():
+    ui.add_css(".q-message-stamp { text-align: right; }")
+    def send() -> None:
+        if not text.value:
+            return
+        user_text = text.value
+        messages.append(("user", USER_AVATAR, user_text, datetime.now().strftime("%X")))
+        messages.append(
+            ("ai", AI_AVATAR, ai_reply(user_text), datetime.now().strftime("%X"))
+        )
+        text.value = ""
+        chat_messages.refresh()
+
+    with (
+        ui.footer().classes("bg-white"),
+        ui.column().classes("w-full max-w-3xl mx-auto my-6"),
+    ):
+        with ui.row().classes("w-full no-wrap items-center"):
+            with ui.avatar():
+                ui.image(USER_AVATAR)
+            text = (
+                ui.input(placeholder="message")
+                .on("keydown.enter", send)
+                .props("rounded outlined input-class=mx-3")
+                .classes("flex-grow")
+            )
+
+    await ui.context.client.connected()
+    with ui.column().classes("w-full max-w-2xl mx-auto items-stretch"):
+        chat_messages()
+
+
+if __name__ in {"__main__", "__mp_main__"}:
+    ui.run()

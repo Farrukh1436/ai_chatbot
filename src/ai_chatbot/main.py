@@ -1,4 +1,7 @@
 from fastapi import FastAPI
+from ai_chatbot.ui import chat  # noqa: F401
+from nicegui import ui
+
 
 app = FastAPI(title="AI Chatbot")
 
@@ -8,6 +11,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+ui.run_with(app)
 if __name__ == "__main__":
     import uvicorn
 
