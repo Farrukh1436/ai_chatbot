@@ -5,8 +5,9 @@ The AI is static for now: it simply copies the user's message and sends it back.
 """
 
 from datetime import datetime
+from ai_chatbot.services import auth as auth_service
 
-from nicegui import ui
+from nicegui import ui, app
 
 # In-memory chat history for this session: (sender, avatar, text, stamp).
 # `sender` is either 'user' or 'ai'.
@@ -41,7 +42,11 @@ def chat_messages() -> None:
 
 @ui.page("/")
 async def main():
-    ui.add_css(".q-message-stamp { text-align: right; }")
+    token = app.storage.user.get("token")
+    if token is None or auth_service.verify_token(token) is None:
+        ui.navigate.to("/register")
+        return
+
     def send() -> None:
         if not text.value:
             return
@@ -72,5 +77,5 @@ async def main():
         chat_messages()
 
 
-if __name__ in {"__main__", "__mp_main__"}:
-    ui.run()
+# if __name__ in {"__main__", "__mp_main__"}:
+#     ui.run()
