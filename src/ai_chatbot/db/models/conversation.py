@@ -4,7 +4,7 @@ from uuid import uuid4
 from sqlalchemy import DateTime, ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
+from sqlalchemy import func
 from ai_chatbot.db.base import Base
 
 
@@ -28,16 +28,7 @@ class Conversation(Base):
         nullable=True,
     )
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        nullable=False,
-    )
 
-    updated_at: Mapped[datetime | None] = mapped_column(
-        DateTime,
-        nullable=True,
-    )
 
     user = relationship(
         "User",

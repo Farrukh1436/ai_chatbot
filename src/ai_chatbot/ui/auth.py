@@ -6,7 +6,7 @@ import re
 from nicegui import ui,app
 from ai_chatbot.db.database import SessionLocal
 from ai_chatbot.services import auth as auth_service
-
+from ai_chatbot.services import chat as chat_service
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
@@ -16,16 +16,19 @@ def _is_email(value: str) -> bool:
 
 @ui.page("/login")
 def login_page() -> None:
-    def submit() -> None:
+    async def submit() -> None:
         if not all([email.validate(), password.validate()]):
             return
-        with SessionLocal() as db:
-            user = auth_service.authenticate_user(db, email.value, password.value)
+        async with SessionLocal() as db:
+            user = await auth_service.authenticate_user(db, email.value, password.value)
+
         if user is None:
             ui.notify("Incorrect email or password", type="negative")
             return
+        async with SessionLocal() as db:
+            conversation = await chat_service.create_conversation(db,user)
         app.storage.user["token"] = auth_service.create_access_token({"sub": user.email})
-        ui.navigate.to("/")
+        ui.navigate.to(f"/chat/{conversation.id}")
         #ui.notify("Login submitted — backend not implemented yet", type="info")
 
     with ui.column().classes("absolute-center items-center"):
@@ -66,7 +69,7 @@ def login_page() -> None:
 
 @ui.page("/register")
 def register_page() -> None:
-    def submit() -> None:
+    async def submit() -> None:
         fields_ok = [
             email.validate(),
             password.validate(),
@@ -75,8 +78,8 @@ def register_page() -> None:
         if not all(fields_ok):
             return
         try:
-            with SessionLocal() as db:
-                auth_service.register_user(db, email.value, password.value)
+            async with SessionLocal() as db:
+                await auth_service.register_user(db, email.value, password.value)
         except ValueError as exc:
             ui.notify(str(exc), type="negative")
             return

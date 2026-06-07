@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Minimal NiceGUI chat UI for the AI chatbot.
-
-The AI is static for now: it simply copies the user's message and sends it back.
 """
 
 from datetime import datetime
 from ai_chatbot.services import auth as auth_service
-
+from uuid import UUID
 from nicegui import ui, app
-
+from ai_chatbot.db.database import SessionLocal
+from ai_chatbot.services import chat as chat_services
 # In-memory chat history for this session: (sender, avatar, text, stamp).
 # `sender` is either 'user' or 'ai'.
 messages: list[tuple[str, str, str, str]] = []
@@ -46,8 +45,26 @@ async def main():
     if token is None or auth_service.verify_token(token) is None:
         ui.navigate.to("/register")
         return
+@ui.page("/chat/{conversation_id}")
+async def chat(conversation_id:str):
+    token = app.storage.user.get("token")
+    user_email = auth_service.verify_token(token) if token else None
+    if user_email is None:
+        ui.navigate.to("/login")
+        return
+    try:
+        conv_UUID = UUID(conversation_id)
+    except ValueError:
+        ui.navigate.to("/")
+        return
+    async with SessionLocal() as db:
+        conversation =  await chat_services.get_user_conversation(db,conv_UUID,user_email)
+    if conversation is None:
+        ui.navigate.to("/")
+        return
+    
 
-    def send() -> None:
+    async def send() -> None:
         if not text.value:
             return
         user_text = text.value

@@ -33,11 +33,6 @@ class Message(Base):
         nullable=False,
     )
 
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        nullable=False,
-    )
 
     conversation = relationship(
         "Conversation",
