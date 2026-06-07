@@ -1,6 +1,5 @@
 from uuid import uuid4
-from datetime import datetime
-from sqlalchemy import Boolean, String, DateTime, Text
+from sqlalchemy import Boolean, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 

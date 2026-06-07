@@ -3,6 +3,7 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        args: ["--fix"] 
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
@@ -11,4 +12,5 @@ repos:
     rev: v0.12.0
     hooks:
       - id: ruff-check
+        args: ["--fix", "--exit-non-zero-on-fix"]
       - id: ruff-format

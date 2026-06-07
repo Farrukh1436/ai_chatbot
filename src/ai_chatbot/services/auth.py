@@ -1,53 +1,60 @@
 from datetime import datetime, timedelta
 from ai_chatbot.core.config import settings
-import jwt,bcrypt
+import jwt
+import bcrypt
 from sqlalchemy import select
-from datetime import datetime, timedelta, timezone
-from sqlalchemy.orm import Session
-from ai_chatbot.db.models import User,Conversation
+from datetime import timezone
+from ai_chatbot.db.models import User
 from sqlalchemy.ext.asyncio import AsyncSession
 import asyncio
+
 SECRET_KEY = settings.secret_key
 ALGORITHM = settings.algorithm
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 
 async def register_user(db: AsyncSession, email: str, password: str) -> User:
-    if  await db.scalar(select(User).where(User.email==email)):#email is taken
+    if await db.scalar(select(User).where(User.email == email)):  # email is taken
         raise ValueError("Email already registered")
     new_user = User(
         email=email,
-        password_hash=await get_password_hash(password),)
+        password_hash=await get_password_hash(password),
+    )
     db.add(new_user)
     await db.commit()
     await db.refresh(new_user)
-    return new_user    
+    return new_user
 
-async def authenticate_user(db: AsyncSession, email: str, password: str) -> User | None: 
-    user =  await db.scalar(select(User).where(User.email==email))
-    if user is not None and await verify_password(password,user.password_hash):
+
+async def authenticate_user(db: AsyncSession, email: str, password: str) -> User | None:
+    user = await db.scalar(select(User).where(User.email == email))
+    if user is not None and await verify_password(password, user.password_hash):
         return user
     else:
         return None
 
 
 async def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return await asyncio.to_thread(bcrypt.checkpw, plain_password.encode(), hashed_password.encode())
+    return await asyncio.to_thread(
+        bcrypt.checkpw, plain_password.encode(), hashed_password.encode()
+    )
+
+
 async def get_password_hash(password: str) -> str:
     return await asyncio.to_thread(
         lambda: bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
     )
 
 
-
-def create_access_token(data: dict)-> str:
+def create_access_token(data: dict) -> str:
     to_encode = data.copy()
-    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)  
+    expire = datetime.now(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
-def verify_token(token: str) -> str |  None:
+
+def verify_token(token: str) -> str | None:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")

@@ -1,10 +1,8 @@
-from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, String
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from sqlalchemy import func
 from ai_chatbot.db.base import Base
 
 
@@ -27,8 +25,6 @@ class Conversation(Base):
         String(255),
         nullable=True,
     )
-
-
 
     user = relationship(
         "User",
