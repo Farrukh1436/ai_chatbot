@@ -6,19 +6,38 @@ from ai_chatbot.services import auth as auth_service
 from uuid import UUID
 from nicegui import ui, app
 from ai_chatbot.db.database import SessionLocal
+from openai import AsyncOpenAI
 from ai_chatbot.services import chat as chat_services
+from ai_chatbot.core.config import settings
 
 # In-memory chat history for this session: (sender, avatar, text, stamp).
 # `sender` is either 'user' or 'ai'.
 messages: list[tuple[str, str, str, str]] = []
-
+client = AsyncOpenAI(
+    base_url="https://openrouter.ai/api/v1", api_key=settings.openrouter_api_key
+)
 USER_AVATAR = "https://robohash.org/user?bgset=bg2"
 AI_AVATAR = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/ChatGPT-Logo.png/1920px-ChatGPT-Logo.png?_=20230814075517"
 
 
-def ai_reply(message: str) -> str:
-    """Static AI for now — just echo the same message back."""
-    return message
+async def ai_reply(input_data: str) -> str:
+    """The main endpoint to handle chat interactions."""
+    try:
+        # Forward the user's message to the OpenAI API
+        completion = await client.chat.completions.create(
+            model="openai/gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": "You are a helpful assistant."},
+                {"role": "user", "content": input_data},
+            ],
+        )
+        # Extract and return the AI's response
+        return completion.choices[0].message.content
+
+    except Exception as e:
+        # Properly handle potential API errors
+        ui.notify(f"AI error: {e}", type="negative")
+        return "Sorry — I couldn't generate a response."
 
 
 @ui.refreshable
@@ -73,7 +92,7 @@ async def chat(conversation_id: str):
         user_text = text.value
         messages.append(("user", USER_AVATAR, user_text, datetime.now().strftime("%X")))
         messages.append(
-            ("ai", AI_AVATAR, ai_reply(user_text), datetime.now().strftime("%X"))
+            ("ai", AI_AVATAR, await ai_reply(user_text), datetime.now().strftime("%X"))
         )
         text.value = ""
         chat_messages.refresh()
