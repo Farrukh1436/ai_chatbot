@@ -1,17 +1,39 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from ai_chatbot.db.models import User, Conversation
+from ai_chatbot.db.models import User, Conversation, Message
 from uuid import UUID
 from sqlalchemy import select
 
 
-async def create_conversation(db: AsyncSession, user: User):
+async def create_conversation(db: AsyncSession, user: User, title: str):
     new_conversation = Conversation(
         user_id=user.id,
+        title=title,
     )
     db.add(new_conversation)
     await db.commit()
     await db.refresh(new_conversation)
     return new_conversation
+
+
+async def create_message(
+    db: AsyncSession, conversation: Conversation, role: str, content: str
+):
+    new_message = Message(
+        conversation_id=conversation.id,
+        role=role,
+        content=content,
+    )
+    db.add(new_message)
+    await db.commit()
+    await db.refresh(new_message)
+
+
+async def get_conversation_messages(db: AsyncSession, conversation: Conversation):
+    message_result = await db.execute(
+        select(Message).where(Message.conversation_id == conversation.id)
+    )
+    messages = message_result.scalars().all()
+    return messages
 
 
 async def get_user_conversation(

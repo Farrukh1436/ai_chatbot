@@ -5,7 +5,6 @@ import re
 from nicegui import ui, app
 from ai_chatbot.db.database import SessionLocal
 from ai_chatbot.services import auth as auth_service
-from ai_chatbot.services import chat as chat_service
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -25,12 +24,12 @@ def login_page() -> None:
         if user is None:
             ui.notify("Incorrect email or password", type="negative")
             return
-        async with SessionLocal() as db:
-            conversation = await chat_service.create_conversation(db, user)
+        # async with SessionLocal() as db:
+        #     conversation = await chat_service.create_conversation(db, user)
         app.storage.user["token"] = auth_service.create_access_token(
             {"sub": user.email}
         )
-        ui.navigate.to(f"/chat/{conversation.id}")
+        ui.navigate.to("/")
         # ui.notify("Login submitted — backend not implemented yet", type="info")
 
     with ui.column().classes("absolute-center items-center"):
