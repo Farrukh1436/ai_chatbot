@@ -9,6 +9,8 @@ from ai_chatbot.db.database import SessionLocal
 from openai import AsyncOpenAI
 from ai_chatbot.services import chat as chat_services
 from ai_chatbot.core.config import settings
+from ai_chatbot.ui.conversation import render_conversation_sidebar
+
 
 # In-memory chat history for this session: (sender, avatar, text, stamp).
 # `sender` is either 'user' or 'ai'.
@@ -61,7 +63,7 @@ def chat_messages() -> None:
 @ui.page("/")
 async def main():
     token = app.storage.user.get("token")
-    if token is None or auth_service.verify_token(token) is None:
+    if token is None or await auth_service.get_current_user(token) is None:
         ui.navigate.to("/register")
         return
 
@@ -69,8 +71,8 @@ async def main():
 @ui.page("/chat/{conversation_id}")
 async def chat(conversation_id: str):
     token = app.storage.user.get("token")
-    user_email = auth_service.verify_token(token) if token else None
-    if user_email is None:
+    user = await auth_service.get_current_user(token) if token else None
+    if user is None:
         ui.navigate.to("/login")
         return
     try:
@@ -79,12 +81,11 @@ async def chat(conversation_id: str):
         ui.navigate.to("/")
         return
     async with SessionLocal() as db:
-        conversation = await chat_services.get_user_conversation(
-            db, conv_UUID, user_email
-        )
+        conversation = await chat_services.get_user_conversation(db, conv_UUID, user)
     if conversation is None:
         ui.navigate.to("/")
         return
+    await render_conversation_sidebar(active_id=conversation_id)
 
     async def send() -> None:
         if not text.value:

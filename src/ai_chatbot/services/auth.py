@@ -5,6 +5,7 @@ import bcrypt
 from sqlalchemy import select
 from datetime import timezone
 from ai_chatbot.db.models import User
+from ai_chatbot.db.database import SessionLocal
 from sqlalchemy.ext.asyncio import AsyncSession
 import asyncio
 
@@ -54,12 +55,14 @@ def create_access_token(data: dict) -> str:
     return encoded_jwt
 
 
-def verify_token(token: str) -> str | None:
+async def get_current_user(token: str) -> str | None:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
         if username is None:
             return None
-        return username
+        async with SessionLocal() as db:
+            user = await db.scalar(select(User).where(username == User.email))
+        return user
     except jwt.PyJWTError:
         return None

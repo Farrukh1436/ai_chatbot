@@ -15,12 +15,11 @@ async def create_conversation(db: AsyncSession, user: User):
 
 
 async def get_user_conversation(
-    db: AsyncSession, conversation_id: UUID, email: str
+    db: AsyncSession, conversation_id: UUID, user: User
 ) -> Conversation | None:
     conversation = await db.scalar(
         select(Conversation).where(Conversation.id == conversation_id)
     )
-    user = await db.scalar(select(User).where(User.email == email))
     if conversation is None or user is None or conversation.user_id != user.id:
         return None
     return conversation
