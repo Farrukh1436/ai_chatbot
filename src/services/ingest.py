@@ -1,15 +1,17 @@
 from langchain_community.document_loaders import WebBaseLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-import os
-from pathlib import Path
-import json
-out = Path("data/company.jsonl")
-out.parent.mkdir(parents=True, exist_ok=True)
-import asyncio
 
+
+from pathlib import Path
 from db.database import SessionLocal
 from db.models import Document
 from services.embeddings import embed
+import os
+import asyncio
+
+out = Path("data/company.jsonl")
+out.parent.mkdir(parents=True, exist_ok=True)
+
 
 os.environ["USER_AGENT"] = "vention-rag-demo (internship project)"
 URLS = [
@@ -37,21 +39,25 @@ def load_and_chunk():
     return splitter.split_documents(docs)  # list[Document], each a chunk
 
 
-
-
 async def ingest(chunks) -> None:
     async with SessionLocal() as db:
         for i, chunk in enumerate(chunks, 1):
             vector = await embed(chunk.page_content)
-            db.add(Document(content=chunk.page_content, source=chunk.metadata["source"], embedding=vector))
+            db.add(
+                Document(
+                    content=chunk.page_content,
+                    source=chunk.metadata["source"],
+                    embedding=vector,
+                )
+            )
             print(f"embedded {i}/{len(chunks)}")
-            await asyncio.sleep(2)   # pace to stay under the per-minute limit
+            await asyncio.sleep(2)  # pace to stay under the per-minute limit
         await db.commit()
     print(f"Stored {len(chunks)} chunks")
 
 
 if __name__ == "__main__":
-    chunks = load_and_chunk()        
+    chunks = load_and_chunk()
     asyncio.run(ingest(chunks))
 
 # if __name__ == "__main__":

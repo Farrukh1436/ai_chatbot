@@ -18,8 +18,9 @@ async def embed(text: str) -> list[float]:
             model=EMBED_MODEL,
             contents=text,
             config={
-                    "task_type": "RETRIEVAL_QUERY",          # query side
-                    "output_dimensionality": EMBED_DIM},
+                "task_type": "RETRIEVAL_QUERY",  # query side
+                "output_dimensionality": EMBED_DIM,
+            },
         )
         return result.embeddings[0].values
 
