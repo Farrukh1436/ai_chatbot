@@ -1,7 +1,6 @@
-
 from openai import AsyncOpenAI
 from core.config import settings
-from nicegui import ui 
+from nicegui import ui
 
 client = AsyncOpenAI(
     base_url="https://openrouter.ai/api/v1", api_key=settings.openrouter_api_key

@@ -7,9 +7,8 @@ from nicegui import ui, app
 from db.models import Conversation
 from db.database import SessionLocal
 from services import chat as chat_services
-from core.config import settings
 from ui.conversation import render_conversation_sidebar
-from ai.ai_response import ai_reply,ai_title
+from ai.ai_response import ai_reply, ai_title
 
 # In-memory chat history for this session: (sender, avatar, text, stamp).
 # `sender` is either 'user' or 'ai'.
@@ -67,6 +66,7 @@ async def main():
             )
         ui.navigate.to(f"/chat/{conversation.id}")
         # ui.run_javascript(f'window.history.replaceState({{}}, "", "/chat/{conversation.id}")')
+
     with (
         ui.footer().classes("bg-white"),
         ui.column().classes("w-full max-w-3xl mx-auto my-6"),
@@ -80,6 +80,7 @@ async def main():
                 .props("rounded outlined input-class=mx-3")
                 .classes("flex-grow")
             )
+
 
 @ui.refreshable
 @ui.page("/chat/{conversation_id}")
@@ -133,4 +134,3 @@ async def chat(conversation_id: str):
     pending = app.storage.user.pop("pending_message", None)
     if pending:
         await handle_message(conversation, pending)
-
