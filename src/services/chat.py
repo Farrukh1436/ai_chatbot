@@ -15,6 +15,15 @@ async def create_conversation(db: AsyncSession, user: User, title: str):
     return new_conversation
 
 
+async def list_user_conversations(db: AsyncSession, user: User) -> list[Conversation]:
+    result = await db.execute(
+        select(Conversation)
+        .where(Conversation.user_id == user.id)
+        .order_by(Conversation.created_at.desc())
+    )
+    return list(result.scalars().all())
+
+
 async def create_message(
     db: AsyncSession, conversation: Conversation, role: str, content: str
 ):
