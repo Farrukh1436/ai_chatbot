@@ -1,67 +1,22 @@
 #!/usr/bin/env python3
 """Minimal NiceGUI chat UI for the AI chatbot."""
 
-from ai_chatbot.services import auth as auth_service
+from services import auth as auth_service
 from uuid import UUID
 from nicegui import ui, app
-from ai_chatbot.db.models import Conversation
-from ai_chatbot.db.database import SessionLocal
-from openai import AsyncOpenAI
-from ai_chatbot.services import chat as chat_services
-from ai_chatbot.core.config import settings
-from ai_chatbot.ui.conversation import render_conversation_sidebar
-
+from db.models import Conversation
+from db.database import SessionLocal
+from services import chat as chat_services
+from core.config import settings
+from ui.conversation import render_conversation_sidebar
+from ai.ai_response import ai_reply,ai_title
 
 # In-memory chat history for this session: (sender, avatar, text, stamp).
 # `sender` is either 'user' or 'ai'.
 messages: list[tuple[str, str, str, str]] = []
-client = AsyncOpenAI(
-    base_url="https://openrouter.ai/api/v1", api_key=settings.openrouter_api_key
-)
+
 USER_AVATAR = "https://robohash.org/user?bgset=bg2"
 AI_AVATAR = "https://upload.wikimedia.org/wikipedia/commons/thumb/1/13/ChatGPT-Logo.png/1920px-ChatGPT-Logo.png?_=20230814075517"
-
-
-async def ai_title(input_data: str):
-    try:
-        # Forward the user's message to the OpenAI API
-        completion = await client.chat.completions.create(
-            model="openai/gpt-4o-mini",
-            messages=[
-                {
-                    "role": "system",
-                    "content": "Generate a 3-5 word title for a chat that starts with this message. Reply with the title only, no quotes.",
-                },
-                {"role": "user", "content": input_data},
-            ],
-        )
-        # Extract and return the AI's response
-        return completion.choices[0].message.content.strip().strip('"')
-
-    except Exception as e:
-        # Properly handle potential API errors
-        ui.notify(f"AI error: {e}", type="negative")
-        return "Sorry — I couldn't generate a response."
-
-
-async def ai_reply(input_data: str) -> str:
-    """The main endpoint to handle chat interactions."""
-    try:
-        # Forward the user's message to the OpenAI API
-        completion = await client.chat.completions.create(
-            model="openai/gpt-4o-mini",
-            messages=[
-                {"role": "system", "content": "You are a helpful assistant."},
-                {"role": "user", "content": input_data},
-            ],
-        )
-        # Extract and return the AI's response
-        return completion.choices[0].message.content
-
-    except Exception as e:
-        # Properly handle potential API errors
-        ui.notify(f"AI error: {e}", type="negative")
-        return "Sorry — I couldn't generate a response."
 
 
 @ui.refreshable
@@ -111,7 +66,7 @@ async def main():
                 db, user, await ai_title(text.value)
             )
         ui.navigate.to(f"/chat/{conversation.id}")
-
+        # ui.run_javascript(f'window.history.replaceState({{}}, "", "/chat/{conversation.id}")')
     with (
         ui.footer().classes("bg-white"),
         ui.column().classes("w-full max-w-3xl mx-auto my-6"),
@@ -126,7 +81,7 @@ async def main():
                 .classes("flex-grow")
             )
 
-
+@ui.refreshable
 @ui.page("/chat/{conversation_id}")
 async def chat(conversation_id: str):
     token = app.storage.user.get("token")
@@ -179,6 +134,3 @@ async def chat(conversation_id: str):
     if pending:
         await handle_message(conversation, pending)
 
-
-# if __name__ in {"__main__", "__mp_main__"}:
-#     ui.run()

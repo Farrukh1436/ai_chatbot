@@ -6,10 +6,10 @@ page body (after the auth/ownership checks, before you build the chat column).
 """
 
 from nicegui import ui, app
-from ai_chatbot.db.database import SessionLocal
-from ai_chatbot.db.models import Conversation
+from db.database import SessionLocal
+from db.models import Conversation
 from sqlalchemy import select
-from ai_chatbot.services.auth import get_current_user
+from services.auth import get_current_user
 
 
 async def render_conversation_sidebar(active_id: str | None = None) -> None:

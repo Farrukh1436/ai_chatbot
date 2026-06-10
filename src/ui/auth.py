@@ -3,8 +3,8 @@
 import re
 
 from nicegui import ui, app
-from ai_chatbot.db.database import SessionLocal
-from ai_chatbot.services import auth as auth_service
+from db.database import SessionLocal
+from services import auth as auth_service
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 

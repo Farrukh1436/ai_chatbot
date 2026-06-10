@@ -3,7 +3,7 @@ from sqlalchemy import Boolean, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from ai_chatbot.db.base import Base
+from db.base import Base
 
 
 class User(Base):

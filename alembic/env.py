@@ -2,9 +2,9 @@ from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
-from ai_chatbot.db.base import Base
-from ai_chatbot.db.models import *  # noqa: F403
-from ai_chatbot.core.config import settings
+from db.base import Base
+from db.models import *  # noqa: F403
+from core.config import settings
 from alembic import context
 
 # this is the Alembic Config object, which provides

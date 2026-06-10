@@ -1,11 +1,11 @@
 from datetime import datetime, timedelta
-from ai_chatbot.core.config import settings
+from core.config import settings
 import jwt
 import bcrypt
 from sqlalchemy import select
 from datetime import timezone
-from ai_chatbot.db.models import User
-from ai_chatbot.db.database import SessionLocal
+from db.models import User
+from db.database import SessionLocal
 from sqlalchemy.ext.asyncio import AsyncSession
 import asyncio
 

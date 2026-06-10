@@ -1,5 +1,5 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from ai_chatbot.db.models import User, Conversation, Message
+from db.models import User, Conversation, Message
 from uuid import UUID
 from sqlalchemy import select
 

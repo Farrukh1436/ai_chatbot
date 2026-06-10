@@ -32,3 +32,14 @@ dev = [
     "pre-commit (>=4.6.0,<5.0.0)",
     "ruff (>=0.15.15,<0.16.0)",
 ]
+
+
+[tool.poetry]
+packages = [
+    { include = "main.py", from = "src" },
+    { include = "db", from = "src" },
+    { include = "ui", from = "src" },
+    { include = "core", from = "src" },
+    { include = "services", from = "src" },
+    { include = "schemas", from = "src" },
+]
