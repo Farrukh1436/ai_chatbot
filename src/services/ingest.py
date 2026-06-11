@@ -1,6 +1,6 @@
 from langchain_community.document_loaders import WebBaseLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
+from langchain_core.documents import Document as LCDocument
 
 from pathlib import Path
 from db.database import SessionLocal
@@ -8,6 +8,8 @@ from db.models import Document
 from services.embeddings import embed
 import os
 import asyncio
+import pypdf
+import io
 
 out = Path("data/company.jsonl")
 out.parent.mkdir(parents=True, exist_ok=True)
@@ -27,10 +29,15 @@ URLS = [
 ]
 
 
-def load_and_chunk():
-    loader = WebBaseLoader(URLS)
-    docs = loader.load()  # one Document per URL, .page_content + .metadata
-
+def load_pdf_pages(data: bytes, file_path: str) -> list[LCDocument]:
+    reader = pypdf.PdfReader(io.BytesIO(data))  # read from bytes, not a path
+    docs = [
+        LCDocument(
+            page_content=page.extract_text() or "",
+            metadata={"source": file_path, "page": i},
+        )
+        for i, page in enumerate(reader.pages)
+    ]
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=1000,
         chunk_overlap=200,
@@ -39,26 +46,42 @@ def load_and_chunk():
     return splitter.split_documents(docs)  # list[Document], each a chunk
 
 
-async def ingest(chunks) -> None:
+def load_and_chunk(url):
+    loader = WebBaseLoader(url)
+    docs = loader.load()
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=1000,
+        chunk_overlap=200,
+        add_start_index=True,
+    )
+    return splitter.split_documents(docs)  # list[Document], each a chunk
+
+
+async def _store(chunks) -> int:
     async with SessionLocal() as db:
         for i, chunk in enumerate(chunks, 1):
-            vector = await embed(chunk.page_content)
             db.add(
                 Document(
                     content=chunk.page_content,
                     source=chunk.metadata["source"],
-                    embedding=vector,
+                    embedding=await embed(chunk.page_content),
                 )
             )
-            print(f"embedded {i}/{len(chunks)}")
-            await asyncio.sleep(2)  # pace to stay under the per-minute limit
+            await asyncio.sleep(2)  # pace under the rate limit
         await db.commit()
-    print(f"Stored {len(chunks)} chunks")
+    return len(chunks)
 
 
-if __name__ == "__main__":
-    chunks = load_and_chunk()
-    asyncio.run(ingest(chunks))
+async def ingest_url(url: str) -> int:
+    return await _store(load_and_chunk([url]))
+
+
+async def ingest_pdf(data: bytes, filename: str) -> int:
+    return await _store(load_pdf_pages(data, filename))
+
+
+# if __name__ == "__main__":
+# asyncio.run(ingest(chunks))
 
 # if __name__ == "__main__":
 #     chunks = load_and_chunk()

@@ -55,6 +55,13 @@ def create_access_token(data: dict) -> str:
     return encoded_jwt
 
 
+async def require_admin(token: str | None):
+    user = await get_current_user(token) if token else None
+    if user is None or not user.is_admin:
+        return None
+    return user
+
+
 async def get_current_user(token: str) -> str | None:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])

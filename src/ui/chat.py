@@ -100,6 +100,7 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
             )
 
         ai_answer = await ai_reply(user_text)
+
         async with SessionLocal() as db:
             await chat_services.create_message(db, conv, "user", user_text)
             await chat_services.create_message(db, conv, "ai", ai_answer)
@@ -146,6 +147,9 @@ async def index() -> None:
     user = await auth_service.get_current_user(token) if token else None
     if user is None:
         ui.navigate.to("/register")
+        return
+    elif user.is_admin:
+        ui.navigate.to("/admin")
         return
     await build_chat_ui(user, None)
 

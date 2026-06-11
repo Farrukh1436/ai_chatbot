@@ -27,15 +27,15 @@ async def embed(text: str) -> list[float]:
     return await asyncio.to_thread(_call)
 
 
-async def embed_batch(texts: list[str]) -> list[list[float]]:
-    """Embed many strings in one call — used for ingest."""
+# async def embed_batch(texts: list[str]) -> list[list[float]]:
+#     """Embed many strings in one call — used for ingest."""
 
-    def _call() -> list[list[float]]:
-        result = _client.models.embed_content(
-            model=EMBED_MODEL,
-            contents=texts,
-            config={"output_dimensionality": EMBED_DIM},
-        )
-        return [e.values for e in result.embeddings]
+#     def _call() -> list[list[float]]:
+#         result = _client.models.embed_content(
+#             model=EMBED_MODEL,
+#             contents=texts,
+#             config={"output_dimensionality": EMBED_DIM},
+#         )
+#         return [e.values for e in result.embeddings]
 
-    return await asyncio.to_thread(_call)
+#     return await asyncio.to_thread(_call)

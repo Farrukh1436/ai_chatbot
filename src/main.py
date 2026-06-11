@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from ui import chat, auth  # noqa: F401
+from ui import chat, auth, admin  # noqa: F401
 from nicegui import ui
 from core.config import settings
 
