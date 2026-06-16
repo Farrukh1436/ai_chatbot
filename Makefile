@@ -66,5 +66,5 @@ clean:  ## Remove caches
 init: install env db-up wait-db migrate  ## Bootstrap everything: deps, db, migrations
 	@echo ""
 	@echo "Project initialized. Next steps:"
-	@echo "  make ingest   # load documents into the vector DB (needs GOOGLE_API_KEY in .env)"
+# 	@echo "  make ingest   # load documents into the vector DB (needs GOOGLE_API_KEY in .env)"
 	@echo "  make run      # start the server"
