@@ -54,9 +54,16 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
 
     @ui.refreshable
     def sidebar() -> None:
+        if user.is_admin:  # only admins see this
+            ui.button(
+                "Admin panel",
+                icon="admin_panel_settings",
+                on_click=lambda: ui.navigate.to("/admin"),
+            ).props("flat no-caps").classes("w-full")
         ui.button("New chat", icon="add", on_click=new_chat).props(
             "unelevated no-caps"
         ).classes("w-full")
+
         ui.separator().classes("my-2")
         if not conversations:
             ui.label("No conversations yet").classes("text-sm text-grey-6 mx-auto mt-4")
@@ -147,9 +154,6 @@ async def index() -> None:
     user = await auth_service.get_current_user(token) if token else None
     if user is None:
         ui.navigate.to("/register")
-        return
-    elif user.is_admin:
-        ui.navigate.to("/admin")
         return
     await build_chat_ui(user, None)
 

@@ -29,7 +29,7 @@ def login_page() -> None:
         app.storage.user["token"] = auth_service.create_access_token(
             {"sub": user.email}
         )
-        ui.navigate.to("/")
+        ui.navigate.to("/admin" if user.is_admin else "/")
         # ui.notify("Login submitted — backend not implemented yet", type="info")
 
     with ui.column().classes("absolute-center items-center"):

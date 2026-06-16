@@ -58,3 +58,6 @@ dist/
 
 # NiceGUI
 .storage/
+
+# Media
+media/

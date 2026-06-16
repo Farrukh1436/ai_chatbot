@@ -40,8 +40,8 @@ migrate:  ## Apply database migrations
 migration:  ## Create a migration:  make migration m="your message"
 	$(PYTHON) alembic revision --autogenerate -m "$(m)"
 
-ingest:  ## Embed documents into the vector DB
-	$(PYTHON) python $(INGEST)
+# ingest:  ## Embed documents into the vector DB
+# 	$(PYTHON) python $(INGEST)
 
 run:  ## Run the app at http://localhost:8000
 	$(PYTHON) uvicorn main:app --reload

@@ -4,16 +4,21 @@ from nicegui import app, ui
 from sqlalchemy import delete, func, select
 
 from db.database import SessionLocal
-from db.models import Document,User,Message,Conversation
+from db.models import Document, User, Message, Conversation
 from services import auth as auth_service
-from services.ingest import ingest_pdf,ingest_url # your scrape -> chunk -> embed -> store pipeline
+from services.storage import save_pdf
+from services.ingest import (
+    ingest_pdf,
+    ingest_url,
+)  # your scrape -> chunk -> embed -> store pipeline
+
 
 async def build_admin_ui(user) -> None:
     # ---- per-client state ----
     sources: list[tuple[str, int]] = []  # (source, chunk_count)
     users: list = []  # TODO(backend): list[User]
     messages: list = []  # TODO(backend): recent messages
- 
+
     # ---------- data loaders ----------
     async def load_sources() -> None:
         async with SessionLocal() as db:
@@ -23,26 +28,27 @@ async def build_admin_ui(user) -> None:
                 .order_by(func.count(Document.id).desc())
             )
             sources[:] = [(src, count) for src, count in result.all()]
- 
+
     async def load_users() -> None:
         # TODO(backend): load all users, e.g.
         async with SessionLocal() as db:
-           result = await db.execute(select(User).order_by(User.created_at.desc()))
-           users[:] = list(result.scalars().all())
- 
+            result = await db.execute(select(User).order_by(User.created_at.desc()))
+            users[:] = list(result.scalars().all())
+
     async def load_messages() -> None:
         # TODO(backend): load recent messages across all conversations, e.g.
         #   join Message -> Conversation -> User so you can show who sent what
         async with SessionLocal() as db:
-            result =  await db.execute(
-                select(Message,User.email)
-                .join(Conversation,Message.conversation_id==Conversation.id)
-                .join(User,Conversation.user_id==User.id)
+            result = await db.execute(
+                select(Message, User.email)
+                .join(Conversation, Message.conversation_id == Conversation.id)
+                .join(User, Conversation.user_id == User.id)
                 .order_by(Message.created_at.desc())
-                .limit(100))
+                .limit(100)
+            )
 
             messages[:] = list(result.all())
- 
+
     # ---------- documents tab ----------
     @ui.refreshable
     def documents_view() -> None:
@@ -52,7 +58,7 @@ async def build_admin_ui(user) -> None:
             source_type = ui.toggle({"url": "URL", "pdf": "PDF"}, value="url").props(
                 "no-caps"
             )
- 
+
             # URL input (shown when type == url)
             with (
                 ui.row()
@@ -69,7 +75,7 @@ async def build_admin_ui(user) -> None:
                     icon="add",
                     on_click=lambda: ingest_new_url(url_input),
                 ).props("unelevated")
- 
+
             # PDF upload (shown when type == pdf) — UI only
             with (
                 ui.column()
@@ -81,7 +87,7 @@ async def build_admin_ui(user) -> None:
                     auto_upload=True,
                     on_upload=handle_pdf_upload,
                 ).props("accept=.pdf").classes("w-full")
- 
+
         # --- existing sources list ---
         if not sources:
             ui.label("No documents ingested yet.").classes("text-grey-6 my-4")
@@ -99,7 +105,7 @@ async def build_admin_ui(user) -> None:
                     ui.button(
                         icon="delete", on_click=lambda s=source: delete_source(s)
                     ).props("flat round color=negative")
- 
+
     async def ingest_new_url(url_input) -> None:
         url = url_input.value.strip()
         if not url:
@@ -114,24 +120,26 @@ async def build_admin_ui(user) -> None:
         ui.notify(f"Stored {count} chunks", type="positive")
         await load_sources()
         documents_view.refresh()
- 
+
     async def handle_pdf_upload(e) -> None:
         # TODO(backend): you write this. `e.content` is the uploaded file (bytes),
         # `e.name` is the filename. Read the PDF, chunk, embed, store with
         # source=e.name, then:
         #   await load_sources(); documents_view.refresh()
-        #ui.notify(f"Received {e.name} — PDF ingestion not wired yet", type="info")
-        print([a for a in dir(e.file) if not a.startswith("_")])
+        # ui.notify(f"Received {e.name} — PDF ingestion not wired yet", type="info")
+
+        # print([a for a in dir(e.file) if not a.startswith("_")])
         try:
-            count = await ingest_pdf(await e.file.read(),e.file.name)
+            data = await e.file.read()
+            path = save_pdf(data, e.file.name)
+            count = await ingest_pdf(data, e.file.name)
         except Exception as exc:  # noqa: BLE001
             ui.notify(f"Ingest failed: {exc}", type="negative")
             return
-        ui.notify(f"Stored {count} chunks", type="positive")
+        ui.notify(f"Stored {count} chunks and file is saved in {path}", type="positive")
         await load_sources()
         documents_view.refresh()
-        
- 
+
     async def delete_source(source: str) -> None:
         async with SessionLocal() as db:
             await db.execute(delete(Document).where(Document.source == source))
@@ -139,7 +147,7 @@ async def build_admin_ui(user) -> None:
         ui.notify(f"Deleted {source}", type="positive")
         await load_sources()
         documents_view.refresh()
- 
+
     # ---------- users tab ----------
     @ui.refreshable
     def users_view() -> None:
@@ -163,7 +171,7 @@ async def build_admin_ui(user) -> None:
             for u in users
         ]
         ui.table(columns=columns, rows=rows, row_key="email").classes("w-full")
- 
+
     # ---------- messages tab ----------
     @ui.refreshable
     def messages_view() -> None:
@@ -176,7 +184,12 @@ async def build_admin_ui(user) -> None:
         columns = [
             {"name": "user", "label": "User", "field": "user", "align": "left"},
             {"name": "role", "label": "Role", "field": "role"},
-            {"name": "content", "label": "Message", "field": "content", "align": "left"},
+            {
+                "name": "content",
+                "label": "Message",
+                "field": "content",
+                "align": "left",
+            },
             {"name": "created_at", "label": "When", "field": "created_at"},
         ]
         rows = [
@@ -186,15 +199,15 @@ async def build_admin_ui(user) -> None:
                 "content": m.content[:80],
                 "created_at": m.created_at.strftime("%Y-%m-%d %H:%M"),
             }
-            for m,email in messages
+            for m, email in messages
         ]
         ui.table(columns=columns, rows=rows, row_key="created_at").classes("w-full")
- 
+
     # ---- initial data ----
     await load_sources()
     await load_users()
     await load_messages()
- 
+
     # ---- layout ----
     with ui.column().classes("w-full max-w-4xl mx-auto p-6 gap-4"):
         with ui.row().classes("w-full items-center justify-between"):
@@ -202,12 +215,12 @@ async def build_admin_ui(user) -> None:
             ui.button("Back to chat", on_click=lambda: ui.navigate.to("/")).props(
                 "flat no-caps"
             )
- 
+
         with ui.tabs().classes("w-full") as tabs:
             ui.tab("documents", label="Knowledge base", icon="description")
             ui.tab("users", label="Users", icon="people")
             ui.tab("messages", label="Messages", icon="chat")
- 
+
         with ui.tab_panels(tabs, value="documents").classes("w-full"):
             with ui.tab_panel("documents"):
                 documents_view()
@@ -217,12 +230,11 @@ async def build_admin_ui(user) -> None:
                 messages_view()
 
 
-
 @ui.page("/admin")
 async def admin() -> None:
     token = app.storage.user.get("token")
     user = await auth_service.get_current_user(token) if token else None
     if user is None or not user.is_admin:
         ui.navigate.to("/")
-        return  
+        return
     await build_admin_ui(user)
