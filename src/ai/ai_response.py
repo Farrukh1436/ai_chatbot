@@ -1,7 +1,6 @@
 from openai import AsyncOpenAI
 from core.config import settings
 from nicegui import ui
-from db.database import SessionLocal
 from .rag import retrieve_context
 
 client = AsyncOpenAI(

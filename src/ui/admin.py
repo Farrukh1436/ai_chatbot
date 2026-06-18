@@ -1,22 +1,20 @@
-"""Admin panel — knowledge-base (documents) management."""
-
 from nicegui import app, ui
-from sqlalchemy import select,text
+from sqlalchemy import select, text
 
 from db.database import SessionLocal
 from db.models import User, Message, Conversation
 from services import auth as auth_service
 from services.storage import save_pdf
-from services.ingest import ingest_pdf,ingest_url
-
- 
+from services.ingest import ingest_pdf, ingest_url
+from ui.theme import apply_theme, brand
 
 
 async def build_admin_ui(user) -> None:
+    apply_theme()
     # ---- per-client state ----
     sources: list[tuple[str, int]] = []  # (source, chunk_count)
-    users: list = []  # TODO(backend): list[User]
-    messages: list = []  # TODO(backend): recent messages
+    users: list = []
+    messages: list = []
 
     # ---------- data loaders ----------
     async def load_sources() -> None:
@@ -29,17 +27,14 @@ async def build_admin_ui(user) -> None:
                     "ORDER BY cnt DESC"
                 )
             )
-            sources[:] = [(row.source, row.cnt) for row in result.all()]        
+            sources[:] = [(row.source, row.cnt) for row in result.all()]
 
     async def load_users() -> None:
-        # TODO(backend): load all users, e.g.
         async with SessionLocal() as db:
             result = await db.execute(select(User).order_by(User.created_at.desc()))
             users[:] = list(result.scalars().all())
 
     async def load_messages() -> None:
-        # TODO(backend): load recent messages across all conversations, e.g.
-        #   join Message -> Conversation -> User so you can show who sent what
         async with SessionLocal() as db:
             result = await db.execute(
                 select(Message, User.email)
@@ -48,7 +43,6 @@ async def build_admin_ui(user) -> None:
                 .order_by(Message.created_at.desc())
                 .limit(100)
             )
-
             messages[:] = list(result.all())
 
     # ---------- documents tab ----------
@@ -61,7 +55,6 @@ async def build_admin_ui(user) -> None:
                 "no-caps"
             )
 
-            # URL input (shown when type == url)
             with (
                 ui.row()
                 .classes("w-full no-wrap items-center gap-2")
@@ -78,7 +71,6 @@ async def build_admin_ui(user) -> None:
                     on_click=lambda: ingest_new_url(url_input),
                 ).props("unelevated")
 
-            # PDF upload (shown when type == pdf) — UI only
             with (
                 ui.column()
                 .classes("w-full")
@@ -92,17 +84,17 @@ async def build_admin_ui(user) -> None:
 
         # --- existing sources list ---
         if not sources:
-            ui.label("No documents ingested yet.").classes("text-grey-6 my-4")
+            ui.label("No documents ingested yet.").classes("text-muted q-my-md")
             return
         total = sum(c for _, c in sources)
-        ui.label(f"{len(sources)} sources · {total} chunks").classes(
-            "text-sm text-grey-6 mt-4 mb-2"
+        ui.label(f"{len(sources)} SOURCES · {total} CHUNKS").classes(
+            "mono-meta q-mt-md q-mb-sm"
         )
         with ui.list().props("bordered separator").classes("w-full"):
             for source, count in sources:
                 with ui.item(), ui.item_section():
                     ui.label(source).classes("text-sm truncate")
-                    ui.label(f"{count} chunks").classes("text-xs text-grey-6")
+                    ui.label(f"{count} chunks").classes("mono-meta")
                 with ui.item_section().props("side"):
                     ui.button(
                         icon="delete", on_click=lambda s=source: delete_source(s)
@@ -115,7 +107,7 @@ async def build_admin_ui(user) -> None:
         url_input.value = ""
         ui.notify(f"Ingesting {url}...", type="info")
         try:
-            count = await ingest_url(url=url)
+            count = await ingest_url(url)
         except Exception as exc:  # noqa: BLE001
             ui.notify(f"Ingest failed: {exc}", type="negative")
             return
@@ -124,13 +116,6 @@ async def build_admin_ui(user) -> None:
         documents_view.refresh()
 
     async def handle_pdf_upload(e) -> None:
-        # TODO(backend): you write this. `e.content` is the uploaded file (bytes),
-        # `e.name` is the filename. Read the PDF, chunk, embed, store with
-        # source=e.name, then:
-        #   await load_sources(); documents_view.refresh()
-        # ui.notify(f"Received {e.name} — PDF ingestion not wired yet", type="info")
-
-        # print([a for a in dir(e.file) if not a.startswith("_")])
         try:
             data = await e.file.read()
             path = save_pdf(data, e.file.name)
@@ -138,14 +123,20 @@ async def build_admin_ui(user) -> None:
         except Exception as exc:  # noqa: BLE001
             ui.notify(f"Ingest failed: {exc}", type="negative")
             return
-        ui.notify(f"Stored {count} chunks and file is saved in {path}", type="positive")
+        ui.notify(f"Stored {count} chunks · saved to {path}", type="positive")
         await load_sources()
         documents_view.refresh()
 
     async def delete_source(source: str) -> None:
-        # async with SessionLocal() as db:
-        #     await db.execute(delete(Document).where(Document.source == source))
-        #     await db.commit()
+        async with SessionLocal() as db:
+            await db.execute(
+                text(
+                    "DELETE FROM langchain_pg_embedding "
+                    "WHERE cmetadata->>'source' = :src"
+                ),
+                {"src": source},
+            )
+            await db.commit()
         ui.notify(f"Deleted {source}", type="positive")
         await load_sources()
         documents_view.refresh()
@@ -154,11 +145,8 @@ async def build_admin_ui(user) -> None:
     @ui.refreshable
     def users_view() -> None:
         if not users:
-            ui.label("No users to show (backend not wired yet).").classes(
-                "text-grey-6 my-4"
-            )
+            ui.label("No users yet.").classes("text-muted q-my-md")
             return
-        # TODO(backend): render real rows. Expected columns below.
         columns = [
             {"name": "email", "label": "Email", "field": "email", "align": "left"},
             {"name": "is_admin", "label": "Admin", "field": "is_admin"},
@@ -178,11 +166,8 @@ async def build_admin_ui(user) -> None:
     @ui.refreshable
     def messages_view() -> None:
         if not messages:
-            ui.label("No messages to show (backend not wired yet).").classes(
-                "text-grey-6 my-4"
-            )
+            ui.label("No messages yet.").classes("text-muted q-my-md")
             return
-        # TODO(backend): render real rows. Expected columns below.
         columns = [
             {"name": "user", "label": "User", "field": "user", "align": "left"},
             {"name": "role", "label": "Role", "field": "role"},
@@ -211,12 +196,14 @@ async def build_admin_ui(user) -> None:
     await load_messages()
 
     # ---- layout ----
-    with ui.column().classes("w-full max-w-4xl mx-auto p-6 gap-4"):
-        with ui.row().classes("w-full items-center justify-between"):
-            ui.label("Admin panel").classes("text-2xl font-bold")
-            ui.button("Back to chat", on_click=lambda: ui.navigate.to("/")).props(
-                "flat no-caps"
-            )
+    with ui.column().classes("w-full max-w-4xl mx-auto p-6 gap-2"):
+        with ui.row().classes("admin-head w-full items-center justify-between"):
+            brand("Admin")
+            ui.button(
+                "Back to chat",
+                icon="arrow_back",
+                on_click=lambda: ui.navigate.to("/"),
+            ).props("flat no-caps")
 
         with ui.tabs().classes("w-full") as tabs:
             ui.tab("documents", label="Knowledge base", icon="description")

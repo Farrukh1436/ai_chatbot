@@ -1,10 +1,10 @@
-"""Login and registration pages."""
-
 import re
 
 from nicegui import ui, app
+
 from db.database import SessionLocal
 from services import auth as auth_service
+from ui.theme import apply_theme, brand
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -15,6 +15,8 @@ def _is_email(value: str) -> bool:
 
 @ui.page("/login")
 def login_page() -> None:
+    apply_theme()
+
     async def submit() -> None:
         if not all([email.validate(), password.validate()]):
             return
@@ -24,19 +26,21 @@ def login_page() -> None:
         if user is None:
             ui.notify("Incorrect email or password", type="negative")
             return
-        # async with SessionLocal() as db:
-        #     conversation = await chat_service.create_conversation(db, user)
         app.storage.user["token"] = auth_service.create_access_token(
             {"sub": user.email}
         )
         ui.navigate.to("/admin" if user.is_admin else "/")
-        # ui.notify("Login submitted — backend not implemented yet", type="info")
 
-    with ui.column().classes("absolute-center items-center"):
-        with ui.card().classes("w-96 p-8 items-stretch"):
-            ui.label("Welcome back").classes("text-2xl font-bold self-center")
-            ui.label("Log in to continue").classes(
-                "text-sm text-grey-6 self-center mb-4"
+    with (
+        ui.column()
+        .classes("auth-wrap w-full justify-center items-center")
+        .style("min-height:100vh")
+    ):
+        with ui.card().classes("w-96 p-8 items-stretch gap-0"):
+            brand("Assistant")
+            ui.label("Welcome back").classes("display-title q-mt-md")
+            ui.label("Sign in to pick up where you left off.").classes(
+                "text-muted q-mb-md"
             )
             email = (
                 ui.input(
@@ -47,7 +51,7 @@ def login_page() -> None:
                     },
                 )
                 .props("outlined")
-                .classes("w-full")
+                .classes("w-full q-mb-sm")
             )
             password = (
                 ui.input(
@@ -60,16 +64,18 @@ def login_page() -> None:
                 .classes("w-full")
                 .on("keydown.enter", submit)
             )
-            ui.button("Log in", on_click=submit).props("unelevated").classes(
-                "w-full mt-2"
+            ui.button("Sign in", on_click=submit).props("unelevated").classes(
+                "w-full q-mt-md"
             )
-            with ui.row().classes("self-center gap-1 mt-2"):
-                ui.label("No account yet?").classes("text-sm")
-                ui.link("Register", "/register").classes("text-sm")
+            with ui.row().classes("self-center gap-1 q-mt-md"):
+                ui.label("New here?").classes("text-sm text-muted")
+                ui.link("Create an account", "/register").classes("text-sm")
 
 
 @ui.page("/register")
 def register_page() -> None:
+    apply_theme()
+
     async def submit() -> None:
         fields_ok = [
             email.validate(),
@@ -86,11 +92,18 @@ def register_page() -> None:
             return
         ui.notify("Account created — please log in", type="positive")
         ui.navigate.to("/login")
-        ui.notify("Registration submitted — backend not implemented yet", type="info")
 
-    with ui.column().classes("absolute-center items-center"):
-        with ui.card().classes("w-96 p-8 items-stretch"):
-            ui.label("Create an account").classes("text-2xl font-bold self-center mb-4")
+    with (
+        ui.column()
+        .classes("auth-wrap w-full justify-center items-center")
+        .style("min-height:100vh")
+    ):
+        with ui.card().classes("w-96 p-8 items-stretch gap-0"):
+            brand("Assistant")
+            ui.label("Create your account").classes("display-title q-mt-md")
+            ui.label("Start a conversation in under a minute.").classes(
+                "text-muted q-mb-md"
+            )
             email = (
                 ui.input(
                     "Email",
@@ -100,7 +113,7 @@ def register_page() -> None:
                     },
                 )
                 .props("outlined")
-                .classes("w-full")
+                .classes("w-full q-mb-sm")
             )
             password = (
                 ui.input(
@@ -113,7 +126,7 @@ def register_page() -> None:
                     },
                 )
                 .props("outlined")
-                .classes("w-full")
+                .classes("w-full q-mb-sm")
             )
             confirm = (
                 ui.input(
@@ -127,9 +140,9 @@ def register_page() -> None:
                 .classes("w-full")
                 .on("keydown.enter", submit)
             )
-            ui.button("Register", on_click=submit).props("unelevated").classes(
-                "w-full mt-2"
+            ui.button("Create account", on_click=submit).props("unelevated").classes(
+                "w-full q-mt-md"
             )
-            with ui.row().classes("self-center gap-1 mt-2"):
-                ui.label("Already have an account?").classes("text-sm")
-                ui.link("Log in", "/login").classes("text-sm")
+            with ui.row().classes("self-center gap-1 q-mt-md"):
+                ui.label("Already have an account?").classes("text-sm text-muted")
+                ui.link("Sign in", "/login").classes("text-sm")

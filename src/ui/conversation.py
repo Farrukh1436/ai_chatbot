@@ -1,10 +1,3 @@
-"""Conversation history sidebar.
-
-UI only — the data loading and actions are left as TODO(backend) hooks.
-Call `render_conversation_sidebar(active_id=...)` near the top of your chat
-page body (after the auth/ownership checks, before you build the chat column).
-"""
-
 from nicegui import ui, app
 from db.database import SessionLocal
 from db.models import Conversation
@@ -43,7 +36,7 @@ async def render_conversation_sidebar(active_id: str | None = None) -> None:
     #     {"id": "demo-3", "title": "Resume feedback", "stamp": "Mar 3"},
     # ]
 
-    with ui.left_drawer(value=True).classes("bg-gray-50 p-3"):
+    with ui.left_drawer(value=True).classes("p-3"):
         ui.button("New chat", icon="add", on_click=start_new_chat).props(
             "unelevated no-caps"
         ).classes("w-full")
