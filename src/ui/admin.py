@@ -1,16 +1,15 @@
 """Admin panel — knowledge-base (documents) management."""
 
 from nicegui import app, ui
-from sqlalchemy import select
+from sqlalchemy import select,text
 
 from db.database import SessionLocal
 from db.models import User, Message, Conversation
 from services import auth as auth_service
 from services.storage import save_pdf
-from services.ingest import (
-    ingest_pdf,
-    ingest_url,
-)  # your scrape -> chunk -> embed -> store pipeline
+from services.ingest import ingest_pdf,ingest_url
+
+ 
 
 
 async def build_admin_ui(user) -> None:
@@ -21,14 +20,16 @@ async def build_admin_ui(user) -> None:
 
     # ---------- data loaders ----------
     async def load_sources() -> None:
-        # async with SessionLocal() as db:
-        #     result = await db.execute(
-        #         select(Document.source, func.count(Document.id))
-        #         .group_by(Document.source)
-        #         .order_by(func.count(Document.id).desc())
-        #     )
-        #     sources[:] = [(src, count) for src, count in result.all()]
-        return
+        async with SessionLocal() as db:
+            result = await db.execute(
+                text(
+                    "SELECT cmetadata->>'source' AS source, COUNT(*) AS cnt "
+                    "FROM langchain_pg_embedding "
+                    "GROUP BY cmetadata->>'source' "
+                    "ORDER BY cnt DESC"
+                )
+            )
+            sources[:] = [(row.source, row.cnt) for row in result.all()]        
 
     async def load_users() -> None:
         # TODO(backend): load all users, e.g.
