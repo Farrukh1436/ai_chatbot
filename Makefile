@@ -3,9 +3,8 @@
 # Run Python tools with the flat src/ layout on the path
 PYTHON       := PYTHONPATH=src poetry run
 COMPOSE      := docker compose
-INGEST       ?= src/scripts/ingest.py   # adjust to your ingest script path
 
-.PHONY: help install env db-up db-down db-reset wait-db migrate migration ingest run lint format check test clean init
+.PHONY: help install env db-up db-down db-reset wait-db migrate migration  run lint format check test clean init
 
 help:  ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | \
@@ -40,8 +39,6 @@ migrate:  ## Apply database migrations
 migration:  ## Create a migration:  make migration m="your message"
 	$(PYTHON) alembic revision --autogenerate -m "$(m)"
 
-# ingest:  ## Embed documents into the vector DB
-# 	$(PYTHON) python $(INGEST)
 
 run:  ## Run the app at http://localhost:8000
 	$(PYTHON) uvicorn main:app --reload
@@ -66,5 +63,4 @@ clean:  ## Remove caches
 init: install env db-up wait-db migrate  ## Bootstrap everything: deps, db, migrations
 	@echo ""
 	@echo "Project initialized. Next steps:"
-# 	@echo "  make ingest   # load documents into the vector DB (needs GOOGLE_API_KEY in .env)"
 	@echo "  make run      # start the server"

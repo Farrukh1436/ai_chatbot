@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     openrouter_api_key: str
     google_api_key: str
     openai_api_key: str
+    ai_model: str
+    embedding_model: str
 
 
 settings = Settings()

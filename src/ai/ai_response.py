@@ -15,7 +15,7 @@ async def ai_reply(user_text: str) -> str:
         context = "\n\n".join(d.page_content for d in docs)
 
         completion = await client.chat.completions.create(
-            model="openai/gpt-4o-mini",
+            model=settings.ai_model,
             messages=[
                 {
                     "role": "system",
@@ -38,7 +38,7 @@ async def ai_reply(user_text: str) -> str:
 async def ai_title(user_text: str) -> str:
     try:
         completion = await client.chat.completions.create(
-            model="openai/gpt-4o-mini",
+            model=settings.ai_model,
             messages=[
                 {
                     "role": "system",
