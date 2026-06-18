@@ -1,15 +1,5 @@
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from db.models import Document
-from services.embeddings import embed
+from services.vector_store import vector_store
 
 
-async def retrieve_context(db: AsyncSession, query: str, k: int = 4) -> list[Document]:
-    query_vector = await embed(query)
-    result = await db.execute(
-        select(Document)
-        .order_by(Document.embedding.cosine_distance(query_vector))
-        .limit(k)
-    )
-    return list(result.scalars().all())
+async def retrieve_context(query: str, k: int = 4):
+    return list(await vector_store.asimilarity_search(query, k=k))

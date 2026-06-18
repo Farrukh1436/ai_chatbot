@@ -12,9 +12,8 @@ client = AsyncOpenAI(
 
 async def ai_reply(user_text: str) -> str:
     try:
-        async with SessionLocal() as db:
-            docs = await retrieve_context(db, user_text, k=4)
-        context = "\n\n".join(d.content for d in docs)
+        docs = await retrieve_context(user_text, k=4)
+        context = "\n\n".join(d.page_content for d in docs)
 
         completion = await client.chat.completions.create(
             model="openai/gpt-4o-mini",

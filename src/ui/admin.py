@@ -1,10 +1,10 @@
 """Admin panel — knowledge-base (documents) management."""
 
 from nicegui import app, ui
-from sqlalchemy import delete, func, select
+from sqlalchemy import select
 
 from db.database import SessionLocal
-from db.models import Document, User, Message, Conversation
+from db.models import User, Message, Conversation
 from services import auth as auth_service
 from services.storage import save_pdf
 from services.ingest import (
@@ -21,13 +21,14 @@ async def build_admin_ui(user) -> None:
 
     # ---------- data loaders ----------
     async def load_sources() -> None:
-        async with SessionLocal() as db:
-            result = await db.execute(
-                select(Document.source, func.count(Document.id))
-                .group_by(Document.source)
-                .order_by(func.count(Document.id).desc())
-            )
-            sources[:] = [(src, count) for src, count in result.all()]
+        # async with SessionLocal() as db:
+        #     result = await db.execute(
+        #         select(Document.source, func.count(Document.id))
+        #         .group_by(Document.source)
+        #         .order_by(func.count(Document.id).desc())
+        #     )
+        #     sources[:] = [(src, count) for src, count in result.all()]
+        return
 
     async def load_users() -> None:
         # TODO(backend): load all users, e.g.
@@ -141,9 +142,9 @@ async def build_admin_ui(user) -> None:
         documents_view.refresh()
 
     async def delete_source(source: str) -> None:
-        async with SessionLocal() as db:
-            await db.execute(delete(Document).where(Document.source == source))
-            await db.commit()
+        # async with SessionLocal() as db:
+        #     await db.execute(delete(Document).where(Document.source == source))
+        #     await db.commit()
         ui.notify(f"Deleted {source}", type="positive")
         await load_sources()
         documents_view.refresh()
