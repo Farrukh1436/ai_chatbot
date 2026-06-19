@@ -4,8 +4,8 @@ from nicegui import ui
 from .rag import retrieve_context
 
 client = AsyncOpenAI(
-    base_url="https://openrouter.ai/api/v1",
-    api_key=settings.openrouter_api_key,
+    # base_url="https://openrouter.ai/api/v1",
+    api_key=settings.openai_api_key,
 )
 
 

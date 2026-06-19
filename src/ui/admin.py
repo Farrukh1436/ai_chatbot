@@ -52,7 +52,7 @@ async def build_admin_ui(user) -> None:
         with ui.card().classes("w-full"):
             ui.label("Add to knowledge base").classes("text-sm font-medium")
             source_type = ui.toggle({"url": "URL", "pdf": "PDF"}, value="url").props(
-                "no-caps"
+                "no-caps "
             )
 
             with (
