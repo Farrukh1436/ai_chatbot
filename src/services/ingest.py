@@ -1,6 +1,7 @@
 from langchain_community.document_loaders import WebBaseLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document as LCDocument
+from db.redis_client import cache_delete_prefix
 
 from services.vector_store import vector_store
 import pypdf
@@ -37,6 +38,9 @@ def load_and_chunk(url):
 
 async def _store(chunks) -> int:
     await vector_store.aadd_documents(chunks)
+    # New knowledge added → drop cached retrievals and answers.
+    await cache_delete_prefix("retrieval")
+    await cache_delete_prefix("airesp")
     return len(chunks)
 
 

@@ -10,7 +10,7 @@ from typing import Sequence, Union
 
 from alembic import op
 import sqlalchemy as sa
-import pgvector
+import pgvector.sqlalchemy
 
 # revision identifiers, used by Alembic.
 revision: str = "a6bb199ea25b"

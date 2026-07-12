@@ -2,7 +2,11 @@ from openai import AsyncOpenAI
 from core.config import settings
 from nicegui import ui
 from .rag import retrieve_context
+from db.redis_client import make_key, cache_get_json, cache_set_json
 
+
+RESPONSE_TTL = 60 * 60  # 1 hour
+RESPONSE_NS = "airesp"
 client = AsyncOpenAI(
     # base_url="https://openrouter.ai/api/v1",
     api_key=settings.openai_api_key,
@@ -10,6 +14,11 @@ client = AsyncOpenAI(
 
 
 async def ai_reply(user_text: str) -> str:
+    key = make_key(RESPONSE_NS, settings.ai_model, user_text.strip().lower())
+
+    cached = await cache_get_json(key)
+    if cached is not None:
+        return cached
     try:
         docs = await retrieve_context(user_text, k=4)
         context = "\n\n".join(d.page_content for d in docs)
@@ -29,7 +38,10 @@ async def ai_reply(user_text: str) -> str:
                 {"role": "user", "content": user_text},
             ],
         )
-        return completion.choices[0].message.content
+        answer = completion.choices[0].message.content
+
+        await cache_set_json(key, answer, RESPONSE_TTL)
+        return answer
     except Exception as exc:  # noqa: BLE001
         ui.notify(f"AI error: {exc}", type="negative")
         return "Sorry — I couldn't generate a response."

@@ -9,7 +9,7 @@ Create Date: 2026-06-10 17:11:48.626292
 from typing import Sequence, Union
 
 from alembic import op
-import pgvector
+import pgvector.sqlalchemy
 
 # revision identifiers, used by Alembic.
 revision: str = "6cba06c0d4a6"

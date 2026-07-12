@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     openai_api_key: str
     ai_model: str
     embedding_model: str
+    redis_url: str
 
 
 settings = Settings()
