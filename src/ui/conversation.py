@@ -7,8 +7,8 @@ from services.auth import get_current_user
 
 async def render_conversation_sidebar(active_id: str | None = None) -> None:
     token = app.storage.user.get("token")
-
-    user = await get_current_user(token)
+    with SessionLocal() as db:
+        user = await get_current_user(db, token)
 
     async def start_new_chat() -> None:
         # TODO(backend): create a new conversation for the logged-in user, then

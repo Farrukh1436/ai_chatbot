@@ -194,7 +194,8 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
 async def index() -> None:
     apply_theme()
     token = app.storage.user.get("token")
-    user = await auth_service.get_current_user(token) if token else None
+    with SessionLocal() as db:
+        user = await auth_service.get_current_user(db, token) if token else None
     if user is None:
         ui.navigate.to("/register")
         return
@@ -204,7 +205,8 @@ async def index() -> None:
 @ui.page("/chat/{conversation_id}")
 async def chat(conversation_id: str) -> None:
     token = app.storage.user.get("token")
-    user = await auth_service.get_current_user(token) if token else None
+    with SessionLocal() as db:
+        user = await auth_service.get_current_user(db, token) if token else None
     if user is None:
         ui.navigate.to("/login")
         return

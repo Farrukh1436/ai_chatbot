@@ -1,11 +1,9 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from core.config import settings
 import jwt
 import bcrypt
-from sqlalchemy import select
-from datetime import timezone
+from sqlalchemy import select, delete
 from db.models import User
-from db.database import SessionLocal
 from sqlalchemy.ext.asyncio import AsyncSession
 import asyncio
 
@@ -15,10 +13,12 @@ ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 
 async def register_user(db: AsyncSession, email: str, password: str) -> User:
-    if await db.scalar(select(User).where(User.email == email)):  # email is taken
+    if await db.scalar(
+        select(User).where(User.email == email.lower())
+    ):  # email is taken
         raise ValueError("Email already registered")
     new_user = User(
-        email=email,
+        email=email.lower(),
         password_hash=await get_password_hash(password),
     )
     db.add(new_user)
@@ -27,9 +27,16 @@ async def register_user(db: AsyncSession, email: str, password: str) -> User:
     return new_user
 
 
+async def delete_user(db: AsyncSession, email: str) -> None:
+    result = await db.execute(delete(User).where(User.email == email))
+    await db.commit()
+    if result.rowcount == 0:
+        raise ValueError("Failed to delete user")
+
+
 async def authenticate_user(db: AsyncSession, email: str, password: str) -> User | None:
     user = await db.scalar(select(User).where(User.email == email))
-    if user is not None and await verify_password(password, user.password_hash):
+    if (user is not None) and await verify_password(password, user.password_hash):
         return user
     else:
         return None
@@ -55,21 +62,13 @@ def create_access_token(data: dict) -> str:
     return encoded_jwt
 
 
-async def require_admin(token: str | None):
-    user = await get_current_user(token) if token else None
-    if user is None or not user.is_admin:
-        return None
-    return user
-
-
-async def get_current_user(token: str) -> str | None:
+async def get_current_user(db, token: str) -> str | None:
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         username: str = payload.get("sub")
         if username is None:
             return None
-        async with SessionLocal() as db:
-            user = await db.scalar(select(User).where(username == User.email))
+        user = await db.scalar(select(User).where(username == User.email))
         return user
     except jwt.PyJWTError:
         return None
