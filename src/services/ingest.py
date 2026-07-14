@@ -1,8 +1,8 @@
-from langchain_community.document_loaders import WebBaseLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document as LCDocument
 from db.redis_client import cache_delete_prefix
-
+from langchain_community.document_loaders import RecursiveUrlLoader
+from bs4 import BeautifulSoup
 from services.vector_store import vector_store
 import pypdf
 import io
@@ -25,8 +25,21 @@ def load_pdf_pages(data: bytes, file_path: str) -> list[LCDocument]:
     return splitter.split_documents(docs)  # list[Document], each a chunk
 
 
+def _extract(html: str) -> str:
+    soup = BeautifulSoup(html, "html.parser")
+    for tag in soup(["nav", "header", "footer", "script", "style"]):
+        tag.decompose()
+    return soup.get_text(separator="\n", strip=True)
+
+
 def load_and_chunk(url):
-    loader = WebBaseLoader(url)
+    loader = RecursiveUrlLoader(
+        url=url,
+        max_depth=2,
+        extractor=_extract,
+        prevent_outside=True,
+        timeout=20,
+    )
     docs = loader.load()
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=1000,
