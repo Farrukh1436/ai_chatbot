@@ -234,7 +234,7 @@ async def build_admin_ui(user) -> None:
 @ui.page("/admin")
 async def admin() -> None:
     token = app.storage.user.get("token")
-    with SessionLocal() as db:
+    async with SessionLocal() as db:
         user = await auth_service.get_current_user(db, token) if token else None
     if user is None or not user.is_admin:
         logger.warning("Unauthorized admin access attempt (user=%s)", getattr(user, "email", None))
