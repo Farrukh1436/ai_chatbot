@@ -36,6 +36,17 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+  app:
+    build: .
+    container_name: ai_chatbot_app
+    restart: always
+    depends_on:
+      - postgres
+      - redis
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
 
 volumes:
   postgres_data:
