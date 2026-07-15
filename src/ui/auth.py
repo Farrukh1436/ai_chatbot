@@ -1,3 +1,4 @@
+import logging
 import re
 
 from nicegui import ui, app
@@ -5,6 +6,8 @@ from nicegui import ui, app
 from db.database import SessionLocal
 from services import auth as auth_service
 from ui.theme import apply_theme, brand
+
+logger = logging.getLogger(__name__)
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -24,8 +27,10 @@ def login_page() -> None:
             user = await auth_service.authenticate_user(db, email.value, password.value)
 
         if user is None:
+            logger.warning("Login attempt failed for email: %s", email.value)
             ui.notify("Incorrect email or password", type="negative")
             return
+        logger.info("Login successful for %s (admin=%s)", user.email, user.is_admin)
         app.storage.user["token"] = auth_service.create_access_token(
             {"sub": user.email}
         )
@@ -88,8 +93,10 @@ def register_page() -> None:
             async with SessionLocal() as db:
                 await auth_service.register_user(db, email.value, password.value)
         except ValueError as exc:
+            logger.warning("Registration failed for %s: %s", email.value, exc)
             ui.notify(str(exc), type="negative")
             return
+        logger.info("Registration succeeded for %s", email.value)
         ui.notify("Account created — please log in", type="positive")
         ui.navigate.to("/login")
 

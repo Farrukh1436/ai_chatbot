@@ -1,3 +1,4 @@
+import logging
 from uuid import UUID
 
 from nicegui import app, ui
@@ -9,6 +10,8 @@ from services import chat as chat_services
 from services.feedback import set_feedback, get_feedback
 from ai.ai_response import ai_reply, ai_title
 from ui.theme import apply_theme, brand, empty_state
+
+logger = logging.getLogger(__name__)
 
 
 async def build_chat_ui(user, conversation: Conversation | None) -> None:
@@ -77,6 +80,7 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
             )
 
     async def vote(message, rating: int) -> None:
+        logger.info("User %s voting rating=%s on message_id=%s", user.email, rating, message.id)
         async with SessionLocal() as db:
             await set_feedback(db, user.id, message.id, rating)
         message.my_rating = rating  # remember locally so the icon highlights
@@ -120,8 +124,10 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
         ui.run_javascript('window.history.replaceState({}, "", "/")')
 
     async def handle_message(user_text: str) -> None:
+        logger.info("Handling message from %s (length=%d)", user.email, len(user_text))
         conv = state["conversation"]
         if conv is None:
+            logger.info("No active conversation; creating a new one for %s", user.email)
             async with SessionLocal() as db:
                 conv = await chat_services.create_conversation(
                     db, user, await ai_title(user_text)
@@ -139,6 +145,7 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
             await chat_services.create_message(db, conv, "user", user_text)
             await chat_services.create_message(db, conv, "ai", ai_answer)
             messages[:] = await chat_services.get_conversation_messages(db, conv)
+        logger.info("Message handled for conversation_id=%s", conv.id)
         chat_messages.refresh()
 
     async def send() -> None:
@@ -197,8 +204,10 @@ async def index() -> None:
     with SessionLocal() as db:
         user = await auth_service.get_current_user(db, token) if token else None
     if user is None:
+        logger.info("Unauthenticated access to '/'; redirecting to /register")
         ui.navigate.to("/register")
         return
+    logger.info("Rendering index chat for %s", user.email)
     await build_chat_ui(user, None)
 
 
@@ -208,16 +217,20 @@ async def chat(conversation_id: str) -> None:
     with SessionLocal() as db:
         user = await auth_service.get_current_user(db, token) if token else None
     if user is None:
+        logger.info("Unauthenticated access to /chat/%s; redirecting to /login", conversation_id)
         ui.navigate.to("/login")
         return
     try:
         conv_uuid = UUID(conversation_id)
     except ValueError:
+        logger.warning("Invalid conversation id in URL: %s", conversation_id)
         ui.navigate.to("/")
         return
     async with SessionLocal() as db:
         conversation = await chat_services.get_user_conversation(db, conv_uuid, user)
     if conversation is None:
+        logger.warning("Conversation %s not accessible for %s", conversation_id, user.email)
         ui.navigate.to("/")
         return
+    logger.info("Rendering conversation %s for %s", conversation_id, user.email)
     await build_chat_ui(user, conversation)

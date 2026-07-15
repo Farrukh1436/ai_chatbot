@@ -1,3 +1,5 @@
+import logging
+
 from nicegui import app, ui
 from sqlalchemy import select, text
 
@@ -7,6 +9,8 @@ from services import auth as auth_service
 from services.storage import save_pdf
 from services.ingest import ingest_pdf, ingest_url
 from ui.theme import apply_theme, brand
+
+logger = logging.getLogger(__name__)
 
 
 async def build_admin_ui(user) -> None:
@@ -105,29 +109,36 @@ async def build_admin_ui(user) -> None:
         if not url:
             return
         url_input.value = ""
+        logger.info("Admin %s ingesting URL: %s", user.email, url)
         ui.notify(f"Ingesting {url}...", type="info")
         try:
             count = await ingest_url(url)
         except Exception as exc:  # noqa: BLE001
+            logger.exception("URL ingest failed for %s: %s", url, exc)
             ui.notify(f"Ingest failed: {exc}", type="negative")
             return
+        logger.info("URL ingest stored %d chunks for %s", count, url)
         ui.notify(f"Stored {count} chunks", type="positive")
         await load_sources()
         documents_view.refresh()
 
     async def handle_pdf_upload(e) -> None:
+        logger.info("Admin %s uploading PDF: %s", user.email, e.file.name)
         try:
             data = await e.file.read()
             path = save_pdf(data, e.file.name)
             count = await ingest_pdf(data, e.file.name)
         except Exception as exc:  # noqa: BLE001
+            logger.exception("PDF ingest failed for %s: %s", e.file.name, exc)
             ui.notify(f"Ingest failed: {exc}", type="negative")
             return
+        logger.info("PDF ingest stored %d chunks for %s (saved to %s)", count, e.file.name, path)
         ui.notify(f"Stored {count} chunks · saved to {path}", type="positive")
         await load_sources()
         documents_view.refresh()
 
     async def delete_source(source: str) -> None:
+        logger.info("Admin %s deleting source: %s", user.email, source)
         async with SessionLocal() as db:
             await db.execute(
                 text(
@@ -137,6 +148,7 @@ async def build_admin_ui(user) -> None:
                 {"src": source},
             )
             await db.commit()
+        logger.info("Deleted source: %s", source)
         ui.notify(f"Deleted {source}", type="positive")
         await load_sources()
         documents_view.refresh()
@@ -225,6 +237,8 @@ async def admin() -> None:
     with SessionLocal() as db:
         user = await auth_service.get_current_user(db, token) if token else None
     if user is None or not user.is_admin:
+        logger.warning("Unauthorized admin access attempt (user=%s)", getattr(user, "email", None))
         ui.navigate.to("/")
         return
+    logger.info("Admin panel opened by %s", user.email)
     await build_admin_ui(user)
