@@ -27,3 +27,4 @@ def setup_logging():
     root.handlers.clear()
     root.addHandler(file_handler)
     root.addHandler(console_handler)
+    logging.getLogger("watchfiles").setLevel(logging.WARNING)

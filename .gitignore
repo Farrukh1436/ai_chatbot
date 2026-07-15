@@ -64,3 +64,6 @@ media/
 
 
 .claudeignore
+
+.claude
+*.pem
