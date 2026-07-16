@@ -62,8 +62,10 @@ dist/
 # Media
 media/
 
-
+#Claude
 .claudeignore
-
 .claude
+#SSH Key
 *.pem
+#Logs
+logs/
