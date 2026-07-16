@@ -52,7 +52,13 @@ async def create_message(
     await db.refresh(new_message)
     logger.debug("Message created id=%s", new_message.id)
 
-
+async def delete_conversation(db:AsyncSession,conversation_id:UUID,user)->bool:
+    conv = await get_user_conversation(db,conversation_id,user)
+    if conv is None:
+        return False
+    await db.delete(conv)
+    await db.commit()
+    return True
 async def get_conversation_messages(db: AsyncSession, conversation: Conversation):
     logger.debug("Loading messages for conversation_id=%s", conversation.id)
     message_result = await db.execute(

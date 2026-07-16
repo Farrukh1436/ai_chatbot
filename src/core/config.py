@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     ai_model: str
     embedding_model: str
     redis_url: str
-
+    smtp_user: str
+    smtp_password: str
 
 settings = Settings()
