@@ -1,0 +1,54 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: testuser
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: test_db
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Poetry
+        run: pipx install poetry
+
+      - name: Install dependencies
+        run: poetry install
+
+      - name: Run tests
+        env:
+          TESTDB_URL: postgresql+psycopg://testuser:testpass@localhost:5434/test_db
+          SECRET_KEY: test-secret-key
+          ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+          GOOGLE_API_KEY: dummy
+          OPENAI_API_KEY: dummy
+          OPENROUTER_API_KEY: dummy
+          POSTGRES_DB: dummy
+          POSTGRES_USER: dummy
+          POSTGRES_PASSWORD: dummy
+          DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@localhost:5433/${POSTGRES_DB}        
+          AI_MODEL: "gpt-5-mini"
+          EMBEDDING_MODEL: "text-embedding-ada-002"
+          REDIS_URL: redis://localhost:6379/0 
+        run: poetry run pytest -v

@@ -1,0 +1,47 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Poetry (deps come via requirements.txt now)
+poetry.lock
+pyproject.toml
+
+# Secrets & local config — NEVER ship these
+.env
+.env.*
+
+# Runtime data — created on the server, not baked in
+logs/
+media/
+data/
+
+# Tests & tooling (not needed in the runtime image)
+tests/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Version control & CI
+.git/
+.github/
+.gitignore
+
+# Docker files themselves
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Editor / OS junk
+.vscode/
+.idea/
+.DS_Store
+*.swp

@@ -1,11 +1,10 @@
-from datetime import datetime
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, String,Text
+from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from ai_chatbot.db.base import Base
+from db.base import Base
 
 
 class Message(Base):
@@ -33,18 +32,11 @@ class Message(Base):
         nullable=False,
     )
 
-    
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=datetime.utcnow,
-        nullable=False,
-    )
-
     conversation = relationship(
         "Conversation",
         back_populates="messages",
     )
     feedback = relationship(
-    "Feedback",
-    back_populates="message",
+        "Feedback",
+        back_populates="message",
     )
