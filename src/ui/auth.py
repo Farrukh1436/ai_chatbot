@@ -98,7 +98,10 @@ def register_page() -> None:
             return
         logger.info("Registration succeeded for %s", email.value)
         ui.notify("Account created — please log in", type="positive")
-        ui.navigate.to("/login")
+        app.storage.user["token"] = auth_service.create_access_token(
+            {"sub": email.value}
+        )
+        ui.navigate.to("/")
 
     with (
         ui.column()
