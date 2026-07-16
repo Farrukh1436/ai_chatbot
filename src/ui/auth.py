@@ -23,6 +23,7 @@ def login_page() -> None:
     async def submit() -> None:
         if not all([email.validate(), password.validate()]):
             return
+        email.value = email.value.lower()
         async with SessionLocal() as db:
             user = await auth_service.authenticate_user(db, email.value, password.value)
 
@@ -90,6 +91,7 @@ def register_page() -> None:
         if not all(fields_ok):
             return
         try:
+            email.value = email.value.lower()
             async with SessionLocal() as db:
                 await auth_service.register_user(db, email.value, password.value)
         except ValueError as exc:

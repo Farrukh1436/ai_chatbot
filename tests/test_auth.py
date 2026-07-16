@@ -51,7 +51,7 @@ async def test_duplicate_email(db):
 
 
 @pytest.mark.asyncio
-async def test_duplicate_email(db):
+async def test_duplicate__capitalemail(db):
     user1 = await register_user(db,"testr@gmail.com","test1234")
     
     with pytest.raises(ValueError):
