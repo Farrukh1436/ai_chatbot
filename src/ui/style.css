@@ -118,7 +118,15 @@ body,
 .q-btn.q-btn--flat {
     color: var(--muted);
 }
+.q-menu {
+    background: var(--surface) !important;
+    color: var(--text);
+    border: 1px solid var(--border);
+}
 
+.q-menu .q-item:hover {
+    background: var(--surface-2) !important;
+}
 .q-btn.q-btn--flat:hover {
     color: var(--text);
 }

@@ -158,7 +158,9 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
     # ---- initial data ----
     await load_conversations()
     await load_messages()
-
+    def logout()->None:
+        app.storage.user.clear()
+        ui.navigate.to("/login")
     # ---- layout ----
     # Sidebar holds only navigation now (admin + user moved to the footer bar).
     with ui.left_drawer(value=True).classes("q-pt-md q-px-md"):
@@ -181,10 +183,13 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
         with ui.row().classes(
             "footer-bar w-full items-center justify-between q-px-md q-py-sm no-wrap"
         ):
-            with ui.row().classes("items-center gap-2 no-wrap"):
+            with ui.row().classes("items-center gap-2 no-wrap cursor-pointer") as chip:
                 with ui.element("div").classes("user-badge"):
                     ui.label((user.email or "?")[0].upper())
-                ui.label(user.email).classes("text-sm truncate")
+                ui.label(user.email).classes("text-sm truncate select-none")
+                with ui.menu() as menu:
+                    ui.menu_item("Log out", on_click=logout)
+            chip.on("click", menu.open)
             if user.is_admin:
                 ui.button(
                     "Admin panel",
