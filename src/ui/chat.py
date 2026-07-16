@@ -2,7 +2,8 @@ import logging
 from uuid import UUID
 
 from nicegui import app, ui
-
+from types import SimpleNamespace
+from datetime import datetime
 from db.database import SessionLocal
 from db.models import Conversation, Message
 from services import auth as auth_service
@@ -44,6 +45,22 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
             return
         for message in messages:
             sent = message.role == "user"
+            if getattr(message, "pending", False):
+                with ui.row().classes("w-full items-start no-wrap gap-3"):
+                    ui.element("div").classes("botmark")
+                    ui.html("""
+                    <div style="display:inline-flex;gap:5px;padding:14px 16px;background:var(--surface);
+                                border:1px solid var(--border);border-radius:16px;">
+                      <span style="width:8px;height:8px;border-radius:50%;background:#F4A259;
+                                   animation:td 1.2s ease-in-out infinite;"></span>
+                      <span style="width:8px;height:8px;border-radius:50%;background:#F4A259;
+                                   animation:td 1.2s ease-in-out infinite .2s;"></span>
+                      <span style="width:8px;height:8px;border-radius:50%;background:#F4A259;
+                                   animation:td 1.2s ease-in-out infinite .4s;"></span>
+                    </div>
+                    <style>@keyframes td{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-6px);opacity:1}}</style>
+                    """)
+                continue
             stamp = message.created_at.strftime("%H:%M")
 
             row = ui.row().classes("w-full items-start no-wrap gap-3")
@@ -79,6 +96,18 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
                 f"flat dense size=sm {'color=negative' if current == -1 else 'color=grey'}"
             )
 
+
+    async def remove_conversation(conv) -> None:
+        async with SessionLocal() as db:
+            await chat_services.delete_conversation(db, conv.id, user)
+        if state["conversation"] and state["conversation"].id == conv.id:
+            state["conversation"] = None
+            messages.clear()
+            chat_messages.refresh()
+            ui.run_javascript('window.history.replaceState({}, "", "/")')
+        await load_conversations()
+        sidebar.refresh()
+        ui.notify("Conversation deleted", type="positive")
     async def vote(message, rating: int) -> None:
         logger.info("User %s voting rating=%s on message_id=%s", user.email, rating, message.id)
         async with SessionLocal() as db:
@@ -98,12 +127,17 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
             active = state["conversation"]
             with ui.list().props("separator").classes("w-full"):
                 for conv in conversations:
-                    item = ui.item(on_click=lambda c=conv: open_conversation(c))
-                    item.props("clickable")
-                    if active is not None and conv.id == active.id:
-                        item.classes("conv-active rounded")
-                    with item, ui.item_section():
-                        ui.label(conv.title or "Untitled").classes("text-sm truncate")
+                    with ui.item() as item:
+                        if active is not None and conv.id == active.id:
+                            item.classes("conv-active rounded")
+                        with ui.item_section().props("clickable").on(
+                            "click", lambda c=conv: open_conversation(c)
+                        ):
+                            ui.label(conv.title or "Untitled").classes("text-sm truncate")
+                        with ui.item_section().props("side"):
+                            ui.button(icon="delete", on_click=lambda c=conv: remove_conversation(c)).props(
+                                "flat dense round size=sm"
+                            )
         else:
             ui.label("No conversations yet").classes(
                 "text-sm text-muted mx-auto q-mt-md"
@@ -138,11 +172,19 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
             ui.run_javascript(
                 f'window.history.replaceState({{}}, "", "/chat/{conv.id}")'
             )
+        async with SessionLocal() as db:
+            await chat_services.create_message(db, conv, "user", user_text)
+            messages[:] = await chat_services.get_conversation_messages(db, conv)
+        placeholder = SimpleNamespace(
+             id=None, role="ai", content="…", created_at=datetime.now(), my_rating=None,
+             pending=True,
+            )
+        messages.append(placeholder)
+        chat_messages.refresh()          # user sees "…" bubble right away
 
         ai_answer = await ai_reply(user_text)
 
         async with SessionLocal() as db:
-            await chat_services.create_message(db, conv, "user", user_text)
             await chat_services.create_message(db, conv, "ai", ai_answer)
             messages[:] = await chat_services.get_conversation_messages(db, conv)
         logger.info("Message handled for conversation_id=%s", conv.id)
