@@ -69,3 +69,5 @@ media/
 *.pem
 #Logs
 logs/
+#Docs
+docs/

@@ -23,7 +23,6 @@ media/
 data/
 
 # Tests & tooling (not needed in the runtime image)
-tests/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
@@ -45,3 +44,4 @@ docker-compose.yml
 .idea/
 .DS_Store
 *.swp
+*.pem
