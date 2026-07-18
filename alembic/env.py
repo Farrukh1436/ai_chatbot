@@ -70,6 +70,10 @@ def run_migrations_online() -> None:
         with context.begin_transaction():
             context.run_migrations()
 
+def include_object(object, name, type_, reflected, compare_to):
+    if type_ == "table" and name.startswith("langchain_pg_"):
+        return False
+    return True
 
 if context.is_offline_mode():
     run_migrations_offline()

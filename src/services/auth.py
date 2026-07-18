@@ -15,6 +15,20 @@ ALGORITHM = settings.algorithm
 ACCESS_TOKEN_EXPIRE_MINUTES = settings.access_token_expire_minutes
 
 
+
+
+
+
+
+async def get_or_create_google_user(db:AsyncSession,email:str)->User:
+    result = await db.execute(select(User).where(User.email==email))
+    user = result.scalar_one_or_none()
+    if user is None:
+        user = User(email=email, password_hash=None)  
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+    return user
 async def register_user(db: AsyncSession, email: str, password: str) -> User:
     logger.info("Registering new user: %s", email.lower())
     if await db.scalar(

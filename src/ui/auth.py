@@ -16,6 +16,13 @@ def _is_email(value: str) -> bool:
     return bool(EMAIL_RE.match(value or ""))
 
 
+@ui.page("/auth/finish")
+def auth_finish(token: str) -> None:
+    app.storage.user["token"] = token     
+    ui.navigate.to("/")
+
+
+
 @ui.page("/login")
 def login_page() -> None:
     apply_theme()
@@ -73,9 +80,22 @@ def login_page() -> None:
             ui.button("Sign in", on_click=submit).props("unelevated").classes(
                 "w-full q-mt-md"
             )
+            with ui.row().classes("w-full items-center gap-2 q-my-sm"):
+                ui.element("div").classes("flex-grow").style("height:1px;background:var(--border)")
+                ui.label("or").classes("text-muted text-xs")
+                ui.element("div").classes("flex-grow").style("height:1px;background:var(--border)")
+
+            ui.button(
+                "Continue with Google",
+                icon="img:https://www.google.com/favicon.ico",
+                on_click=lambda: ui.navigate.to("/auth/google/login"),
+            ).props("outline no-caps").classes("w-full")
+
+
             with ui.row().classes("self-center gap-1 q-mt-md"):
                 ui.label("New here?").classes("text-sm text-muted")
                 ui.link("Create an account", "/register").classes("text-sm")
+    
 
 
 @ui.page("/register")
@@ -159,6 +179,16 @@ def register_page() -> None:
             verify_btn = ui.button("Verify & register", on_click=verify_and_register).props("unelevated").classes("w-full q-mt-md")
             verify_btn.bind_visibility_from(state, "code_sent")
 
+            with ui.row().classes("w-full items-center gap-2 q-my-sm"):
+                ui.element("div").classes("flex-grow").style("height:1px;background:var(--border)")
+                ui.label("or").classes("text-muted text-xs")
+                ui.element("div").classes("flex-grow").style("height:1px;background:var(--border)")
+
+            ui.button(
+                "Continue with Google",
+                icon="img:https://www.google.com/favicon.ico",
+                on_click=lambda: ui.navigate.to("/auth/google/login"),
+            ).props("outline no-caps").classes("w-full")
             with ui.row().classes("self-center gap-1 q-mt-md"):
                 ui.label("Already have an account?").classes("text-sm text-muted")
                 ui.link("Sign in", "/login").classes("text-sm")

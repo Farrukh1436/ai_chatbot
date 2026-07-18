@@ -20,5 +20,7 @@ class Settings(BaseSettings):
     redis_url: str
     smtp_user: str
     smtp_password: str
+    oauth_client_id: str
+    oauth_client_secret: str
 
 settings = Settings()
