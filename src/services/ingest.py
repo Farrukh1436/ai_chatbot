@@ -1,5 +1,5 @@
 import logging
-
+import asyncio
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.documents import Document as LCDocument
 from db.redis_client import cache_delete_prefix
@@ -23,7 +23,7 @@ def load_pdf_pages(data: bytes, file_path: str) -> list[LCDocument]:
         for i, page in enumerate(reader.pages)
     ]
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
+        chunk_size=1500,
         chunk_overlap=200,
         add_start_index=True,
     )
@@ -39,23 +39,18 @@ def _extract(html: str) -> str:
     return soup.get_text(separator="\n", strip=True)
 
 
-def load_and_chunk(url):
-    logger.info("Loading and chunking URL(s): %s", url)
-    loader = RecursiveUrlLoader(
-        url=url,
-        max_depth=2,
-        extractor=_extract,
-        prevent_outside=True,
-        timeout=20,
-    )
+
+async def load_and_chunk(url: str) -> list[LCDocument]:
+    logger.info("Loading and chunking URL: %s", url)
+    return await asyncio.to_thread(_load_and_chunk_sync, url)
+
+def _load_and_chunk_sync(url: str) -> list[LCDocument]:
+    loader = RecursiveUrlLoader(url=url, max_depth=1, extractor=_extract,
+                                prevent_outside=True, timeout=20)
     docs = loader.load()
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200,
-        add_start_index=True,
-    )
-    chunks = splitter.split_documents(docs)  # list[Document], each a chunk
-    logger.info("Loaded %d documents, produced %d chunks from %s", len(docs), len(chunks), url)
+    splitter = RecursiveCharacterTextSplitter(chunk_size=1500, chunk_overlap=200, add_start_index=True)
+    chunks = splitter.split_documents(docs)
+    logger.info("Loaded %d docs, %d chunks from %s", len(docs), len(chunks), url)
     return chunks
 
 
@@ -71,7 +66,7 @@ async def _store(chunks) -> int:
 
 async def ingest_url(url: str) -> int:
     logger.info("Ingesting URL: %s", url)
-    return await _store(load_and_chunk([url]))
+    return await _store(await load_and_chunk(url))
 
 
 async def ingest_pdf(data: bytes, filename: str) -> int:

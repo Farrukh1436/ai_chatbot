@@ -32,7 +32,9 @@ dependencies = [
     "langchain-postgres (>=0.0.17,<0.0.18)",
     "langchain-google-genai (>=4.2.5,<5.0.0)",
     "pytest (>=9.1.1,<10.0.0)",
-    "aiosmtplib (>=5.1.2,<6.0.0)"
+    "aiosmtplib (>=5.1.2,<6.0.0)",
+    "authlib (>=1.7.2,<2.0.0)",
+    "itsdangerous (>=2.2.0,<3.0.0)"
 ]
 [dependency-groups]
 dev = [

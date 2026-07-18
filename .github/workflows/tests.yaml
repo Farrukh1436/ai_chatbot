@@ -52,5 +52,7 @@ jobs:
           EMBEDDING_MODEL: "text-embedding-ada-002"
           SMTP_USER: dummy
           SMTP_PASSWORD: dummy
+          OAUTH_CLIENT_ID: dummy
+          OAUTH_CLIENT_SECRET: dummy
           REDIS_URL: redis://localhost:6379/0 
         run: poetry run pytest -v
