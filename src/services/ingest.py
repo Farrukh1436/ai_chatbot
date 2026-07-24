@@ -57,7 +57,6 @@ def _load_and_chunk_sync(url: str) -> list[LCDocument]:
 async def _store(chunks) -> int:
     logger.info("Storing %d chunks into vector store", len(chunks))
     await vector_store.aadd_documents(chunks)
-    # New knowledge added → drop cached retrievals and answers.
     await cache_delete_prefix("retrieval")
     await cache_delete_prefix("airesp")
     logger.info("Stored %d chunks and invalidated retrieval/airesp caches", len(chunks))

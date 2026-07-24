@@ -17,7 +17,6 @@ logger = logging.getLogger(__name__)
 
 async def build_chat_ui(user, conversation: Conversation | None) -> None:
     apply_theme()
-    # ---- per-client state (NOT module globals) ----
     state: dict = {"conversation": conversation}
     messages: list[Message] = []
     conversations: list[Conversation] = []
@@ -112,7 +111,7 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
         logger.info("User %s voting rating=%s on message_id=%s", user.email, rating, message.id)
         async with SessionLocal() as db:
             await set_feedback(db, user.id, message.id, rating)
-        message.my_rating = rating  # remember locally so the icon highlights
+        message.my_rating = rating  
         chat_messages.refresh()
         ui.notify("Thanks for the feedback", type="positive")
 
@@ -180,7 +179,7 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
              pending=True,
             )
         messages.append(placeholder)
-        chat_messages.refresh()          # user sees "…" bubble right away
+        chat_messages.refresh()         
 
         ai_answer = await ai_reply(user_text)
 
@@ -204,11 +203,9 @@ async def build_chat_ui(user, conversation: Conversation | None) -> None:
         app.storage.user.clear()
         ui.navigate.to("/login")
     # ---- layout ----
-    # Sidebar holds only navigation now (admin + user moved to the footer bar).
     with ui.left_drawer(value=True).classes("q-pt-md q-px-md"):
         sidebar()
 
-    # Footer: composer on top, then a full-width bar (user left, admin right).
     with ui.footer().classes("q-pa-none"):
         with ui.column().classes("w-full max-w-3xl mx-auto q-pa-md gap-1"):
             with ui.row().classes("w-full no-wrap items-center composer-inner"):

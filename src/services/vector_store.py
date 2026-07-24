@@ -7,7 +7,7 @@ DATABASE_URL = settings.database_url
 
 engine = create_async_engine(DATABASE_URL)
 _embeddings = GoogleGenerativeAIEmbeddings(
-    model="models/gemini-embedding-001",
+    model=settings.embedding_model,
     google_api_key=settings.google_api_key,
     task_type="retrieval_document",  # documents; queries handled at search time
 )

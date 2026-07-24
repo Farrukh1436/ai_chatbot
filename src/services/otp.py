@@ -15,7 +15,7 @@ redis = Redis.from_url(settings.redis_url, decode_responses=True)
 async def create_otp(email: str) -> str:
     code = f"{secrets.randbelow(1000000):06d}"
     await redis.setex(f"otp:{email}", 300, code)
-    logger.info("OTP generated for %s", email)   # NOT the code itself
+    logger.info("OTP generated for %s", email)   
     return code
 
 
@@ -47,4 +47,4 @@ async def send_otp_email(to_email: str, code: str) -> None:
         logger.info("OTP email sent to %s", to_email)
     except Exception:
         logger.exception("Failed to send OTP email to %s", to_email)
-        raise   # re-raise so the caller knows it failed
+        raise   

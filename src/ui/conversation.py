@@ -16,7 +16,6 @@ async def render_conversation_sidebar(active_id: str | None = None) -> None:
         # async with SessionLocal() as db:
         #     conversation = await create_conversation(db, user)
         ui.navigate.to("/")
-        # ui.notify("New chat — backend not wired yet", type="info")
 
     def open_conversation(conversation_id: str) -> None:
         ui.navigate.to(f"/chat/{conversation_id}")
@@ -30,11 +29,7 @@ async def render_conversation_sidebar(active_id: str | None = None) -> None:
             select(Conversation).where(Conversation.user_id == user.id)
         )
 
-    conversations = conversation_result.scalars().all()  # conversations: list[dict] = [
-    #     {"id": "demo-1", "title": "Trip planning ideas", "stamp": "Today"},
-    #     {"id": "demo-2", "title": "Python async questions", "stamp": "Yesterday"},
-    #     {"id": "demo-3", "title": "Resume feedback", "stamp": "Mar 3"},
-    # ]
+    conversations = conversation_result.scalars().all()  
 
     with ui.left_drawer(value=True).classes("p-3"):
         ui.button("New chat", icon="add", on_click=start_new_chat).props(
